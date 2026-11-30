@@ -1,5 +1,30 @@
-# Cloud_project_I230822_I236051
-Cloud Computing Project Repository
+# Does the Forecaster Matter? A Causal, Budget-Constrained Evaluation of Prophet–LSTM Predictive Autoscaling in Kubernetes
+
+Code and reproducibility package for the paper. Final manuscript (IEEE LaTeX): [`final_manuscript/`](final_manuscript/).
+
+## Paper → code
+
+| Paper | What | Script (in `cutoff3/`) | Raw results |
+|---|---|---|---|
+| E1, Table IV, Fig. 2 | Causal vs. leaky forecast accuracy | `experiments/e1_train_and_accuracy.py` | `results/e1_*` |
+| E2, Fig. 3 | Controller cost under CPU limits 25m–unlimited | `experiments/e2_overhead.py`, `scripts/run_e2_lowbudget.sh` | `results/e2_overhead.json`, `results/e2/raw/` |
+| E3, Table V, Fig. 5 | Trace-driven HPA vs. predictive scaling | `experiments/e3_simulate.py` | `results/e3_*` |
+| E4, Table VII, Fig. 6 | Live kind/KEDA cluster, 3 seeds | `experiments/e4_live.py`, `e4_analyze.py`, `scripts/run_e4_reps.sh` | `results/e4/`, `results/e4_live.json` |
+| E5, Table VI, Fig. 4 | Bootstrap CIs, deadline sensitivity, live aggregation | `experiments/e5_statistics.py` | `results/e5_statistics.json` |
+
+**Reproduce the paper's tables and figures (≈1 min, no cluster needed)** from the committed raw results:
+
+```bash
+cd cutoff3
+uv venv --python 3.11 venv && VIRTUAL_ENV=$PWD/venv uv pip install -r ../cutoff2_reproduction/requirements.lock.txt
+venv/bin/python experiments/e5_statistics.py   # -> results/e5_statistics.json, report/tables/*.tex
+venv/bin/python experiments/make_figures.py    # -> figures/*.pdf
+```
+
+Re-running the experiments themselves (training, CPU-limited containers, live cluster) is described step by step in
+[`cutoff3/README.md`](cutoff3/README.md#reproduction).
+
+## Team
 
 
 Member 1:
@@ -25,7 +50,7 @@ See [`cutoff3/`](cutoff3/), which contains:
 * experiments E1–E4 with raw results, figures, and the LaTeX report.
 
 Main preliminary findings (single runs):
-* **E1:** the base paper's evaluation is leaky. Under causal evaluation the hybrid's RMSE is 40–43 % higher, and AR(10) beats it on both traces.
+* **E1:** the base paper's evaluation is leaky. It understates the hybrid's RMSE by 40–43 %; under causal evaluation AR(10) beats it on both traces.
 * **E2:** inference fits every budget, with no late forecasts. Cold start (270 s at 100m), memory and re-fitting are the real costs.
 * **E3/E4:** request-rate scaling cuts under-provisioning compared with the CPU HPA (live Θ_U 12.1 % → 0.7 %), but persistence achieves the same gain. Prophet alone fails on flash crowds.
 
