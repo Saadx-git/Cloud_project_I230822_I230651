@@ -1,0 +1,105 @@
+nasa NW lag 13 MAE {'persistence': 12.28, 'moving_avg5': 10.81, 'ar10': 10.32, 'prophet': 12.56, 'prophet_lstm': 10.94} medAE {'persistence': 9.0, 'moving_avg5': 8.4, 'ar10': 8.15, 'prophet': 10.07, 'prophet_lstm': 8.69}
+  persistence|moving_avg5      SE dm= +22.33 p=0.0000 (L60 p=0.0000)  AE dm= +24.30 p=0.0000
+  persistence|ar10             SE dm= +35.78 p=0.0000 (L60 p=0.0000)  AE dm= +43.55 p=0.0000
+  persistence|prophet          SE dm=  +0.18 p=0.8587 (L60 p=0.9008)  AE dm=  -2.44 p=0.0147
+  persistence|prophet_lstm     SE dm= +28.88 p=0.0000 (L60 p=0.0000)  AE dm= +27.77 p=0.0000
+  moving_avg5|ar10             SE dm= +15.75 p=0.0000 (L60 p=0.0000)  AE dm= +16.31 p=0.0000
+  moving_avg5|prophet          SE dm= -13.41 p=0.0000 (L60 p=0.0000)  AE dm= -16.98 p=0.0000
+  moving_avg5|prophet_lstm     SE dm=  -0.04 p=0.9712 (L60 p=0.9770)  AE dm=  -2.39 p=0.0168
+  ar10|prophet                 SE dm= -18.02 p=0.0000 (L60 p=0.0000)  AE dm= -22.41 p=0.0000
+  ar10|prophet_lstm            SE dm= -14.97 p=0.0000 (L60 p=0.0000)  AE dm= -15.97 p=0.0000
+  prophet|prophet_lstm         SE dm= +16.97 p=0.0000 (L60 p=0.0000)  AE dm= +21.36 p=0.0000
+fifa NW lag 14 MAE {'persistence': 374.32, 'moving_avg5': 454.35, 'ar10': 374.6, 'prophet': 9058.27, 'prophet_lstm': 509.8} medAE {'persistence': 220.0, 'moving_avg5': 226.4, 'ar10': 224.96, 'prophet': 5254.73, 'prophet_lstm': 347.7}
+  persistence|moving_avg5      SE dm=  -2.78 p=0.0054 (L60 p=0.0197)  AE dm=  -5.71 p=0.0000
+  persistence|ar10             SE dm=  +2.27 p=0.0230 (L60 p=0.0515)  AE dm=  -0.20 p=0.8451
+  persistence|prophet          SE dm=  -7.90 p=0.0000 (L60 p=0.0000)  AE dm= -27.50 p=0.0000
+  persistence|prophet_lstm     SE dm=  -5.04 p=0.0000 (L60 p=0.0002)  AE dm= -24.60 p=0.0000
+  moving_avg5|ar10             SE dm=  +2.76 p=0.0057 (L60 p=0.0203)  AE dm=  +5.22 p=0.0000
+  moving_avg5|prophet          SE dm=  -7.90 p=0.0000 (L60 p=0.0000)  AE dm= -27.80 p=0.0000
+  moving_avg5|prophet_lstm     SE dm=  +2.24 p=0.0250 (L60 p=0.0463)  AE dm=  -4.04 p=0.0001
+  ar10|prophet                 SE dm=  -7.90 p=0.0000 (L60 p=0.0000)  AE dm= -27.46 p=0.0000
+  ar10|prophet_lstm            SE dm=  -5.19 p=0.0000 (L60 p=0.0003)  AE dm= -22.83 p=0.0000
+  prophet|prophet_lstm         SE dm=  +7.90 p=0.0000 (L60 p=0.0000)  AE dm= +27.35 p=0.0000
+nasa 17 days {"ar10": {"rel_first_half": 0.8302260095522686, "rel_second_half": 0.8287781324596055, "spearman_rho": -0.27450980392156865, "p": 0.28629837865879204, "rel_min": 0.8086101992722354, "rel_max": 0.8448944431799227}, "prophet_lstm": {"rel_first_half": 0.8672767180088824, "rel_second_half": 0.8870335132522711, "spearman_rho": 0.13235294117647062, "p": 0.6125925983674195, "rel_min": 0.8346592636745498, "rel_max": 0.9553129176208826}, "moving_avg5": {"rel_first_half": 0.8759009268061957, "rel_second_half": 0.8729585327970387, "spearman_rho": -0.23529411764705882, "p": 0.363295114375383, "rel_min": 0.8354998876479035, "rel_max": 0.9123326648827585}}
+fifa 26 days {"ar10": {"rel_first_half": 0.985010062748348, "rel_second_half": 1.0160392748796316, "spearman_rho": 0.3558974358974359, "p": 0.07435446732149777, "rel_min": 0.8908817043867817, "rel_max": 1.02264060641326}, "prophet_lstm": {"rel_first_half": 1.1477822615695354, "rel_second_half": 2.0418322045677573, "spearman_rho": 0.7524786324786324, "p": 9.246479199870456e-06, "rel_min": 1.000724930999903, "rel_max": 2.6128384250832997}, "moving_avg5": {"rel_first_half": 1.47543677899156, "rel_second_half": 1.0060551241873106, "spearman_rho": -0.7347008547008547, "p": 1.9205609505225198e-05, "rel_min": 0.9458360765272319, "rel_max": 2.3975565798967913}}
+steady   persistence   vs hpa          bPW=   1 B15:+0.00 [+0.00, +0.00] pH=1.0000 B30:+0.00 [+0.00, +0.00] pH=1.0000 B60:+0.00 [+0.00, +0.00] pH=1.0000 Bpw:+0.00 [+0.00, +0.00] pH=1.0000
+steady   ar10          vs hpa          bPW=  12 B15:+1.61 [+1.21, +2.04] pH=0.0028 B30:+1.61 [+1.22, +2.05] pH=0.0028 B60:+1.61 [+1.17, +2.01] pH=0.0028 Bpw:+1.61 [+1.20, +2.05] pH=0.0028
+steady   ar10          vs persistence  bPW=  12 B15:+1.61 [+1.21, +2.04] pH=0.0028 B30:+1.61 [+1.22, +2.05] pH=0.0028 B60:+1.61 [+1.17, +2.01] pH=0.0028 Bpw:+1.61 [+1.20, +2.05] pH=0.0028
+steady   prophet       vs hpa          bPW=  28 B15:+0.68 [+0.05, +1.44] pH=0.4536 B30:+0.68 [-0.03, +1.53] pH=0.8512 B60:+0.68 [-0.10, +1.54] pH=1.0000 Bpw:+0.68 [-0.02, +1.53] pH=0.8120
+steady   prophet       vs persistence  bPW=  28 B15:+0.68 [+0.05, +1.44] pH=0.4536 B30:+0.68 [-0.03, +1.53] pH=0.8512 B60:+0.68 [-0.10, +1.54] pH=1.0000 Bpw:+0.68 [-0.02, +1.53] pH=0.8120
+steady   prophet_lstm  vs hpa          bPW=   2 B15:-0.55 [-0.83, -0.26] pH=0.0064 B30:-0.55 [-0.85, -0.26] pH=0.0108 B60:-0.55 [-0.88, -0.27] pH=0.0108 Bpw:-0.55 [-0.83, -0.29] pH=0.0028
+steady   prophet_lstm  vs persistence  bPW=   2 B15:-0.55 [-0.83, -0.26] pH=0.0064 B30:-0.55 [-0.85, -0.26] pH=0.0108 B60:-0.55 [-0.88, -0.27] pH=0.0108 Bpw:-0.55 [-0.83, -0.29] pH=0.0028
+diurnal  persistence   vs hpa          bPW=   1 B15:+0.00 [+0.00, +0.00] pH=1.0000 B30:+0.00 [+0.00, +0.00] pH=1.0000 B60:+0.00 [+0.00, +0.00] pH=1.0000 Bpw:+0.00 [+0.00, +0.00] pH=1.0000
+diurnal  ar10          vs hpa          bPW=  13 B15:+1.68 [+1.26, +2.08] pH=0.0028 B30:+1.68 [+1.26, +2.09] pH=0.0028 B60:+1.68 [+1.27, +2.10] pH=0.0028 Bpw:+1.68 [+1.27, +2.07] pH=0.0028
+diurnal  ar10          vs persistence  bPW=  13 B15:+1.68 [+1.26, +2.08] pH=0.0028 B30:+1.68 [+1.26, +2.09] pH=0.0028 B60:+1.68 [+1.27, +2.10] pH=0.0028 Bpw:+1.68 [+1.27, +2.07] pH=0.0028
+diurnal  prophet       vs hpa          bPW=  63 B15:+4.59 [+3.46, +5.82] pH=0.0028 B30:+4.59 [+3.28, +6.13] pH=0.0028 B60:+4.59 [+3.11, +6.51] pH=0.0028 Bpw:+4.59 [+3.14, +6.55] pH=0.0028
+diurnal  prophet       vs persistence  bPW=  63 B15:+4.59 [+3.46, +5.82] pH=0.0028 B30:+4.59 [+3.28, +6.13] pH=0.0028 B60:+4.59 [+3.11, +6.51] pH=0.0028 Bpw:+4.59 [+3.14, +6.55] pH=0.0028
+diurnal  prophet_lstm  vs hpa          bPW=  12 B15:+0.66 [+0.40, +0.92] pH=0.0028 B30:+0.66 [+0.39, +0.93] pH=0.0028 B60:+0.66 [+0.38, +0.98] pH=0.0028 Bpw:+0.66 [+0.40, +0.91] pH=0.0028
+diurnal  prophet_lstm  vs persistence  bPW=  12 B15:+0.66 [+0.40, +0.92] pH=0.0028 B30:+0.66 [+0.39, +0.93] pH=0.0028 B60:+0.66 [+0.38, +0.98] pH=0.0028 Bpw:+0.66 [+0.40, +0.91] pH=0.0028
+ramp     persistence   vs hpa          bPW=   1 B15:+0.00 [+0.00, +0.00] pH=1.0000 B30:+0.00 [+0.00, +0.00] pH=1.0000 B60:+0.00 [+0.00, +0.00] pH=1.0000 Bpw:+0.00 [+0.00, +0.00] pH=1.0000
+ramp     ar10          vs hpa          bPW=  35 B15:-0.20 [-0.45, -0.00] pH=0.4536 B30:-0.20 [-0.54, +0.00] pH=1.0000 B60:-0.20 [-0.60, +0.00] pH=1.0000 Bpw:-0.20 [-0.56, +0.00] pH=1.0000
+ramp     ar10          vs persistence  bPW=  35 B15:-0.20 [-0.45, -0.00] pH=0.4536 B30:-0.20 [-0.54, +0.00] pH=1.0000 B60:-0.20 [-0.60, +0.00] pH=1.0000 Bpw:-0.20 [-0.56, +0.00] pH=1.0000
+ramp     prophet       vs hpa          bPW=  38 B15:+6.41 [+3.42, +9.73] pH=0.0028 B30:+6.41 [+2.35, +11.14] pH=0.0128 B60:+6.41 [+1.18, +12.96] pH=0.2720 Bpw:+6.41 [+2.01, +11.59] pH=0.0576
+ramp     prophet       vs persistence  bPW=  38 B15:+6.41 [+3.42, +9.73] pH=0.0028 B30:+6.41 [+2.35, +11.14] pH=0.0128 B60:+6.41 [+1.18, +12.96] pH=0.2720 Bpw:+6.41 [+2.01, +11.59] pH=0.0576
+ramp     prophet_lstm  vs hpa          bPW=  18 B15:+0.23 [-0.11, +0.51] pH=1.0000 B30:+0.23 [-0.15, +0.53] pH=1.0000 B60:+0.23 [-0.19, +0.41] pH=1.0000 Bpw:+0.23 [-0.12, +0.53] pH=1.0000
+ramp     prophet_lstm  vs persistence  bPW=  18 B15:+0.23 [-0.11, +0.51] pH=1.0000 B30:+0.23 [-0.15, +0.53] pH=1.0000 B60:+0.23 [-0.19, +0.41] pH=1.0000 Bpw:+0.23 [-0.12, +0.53] pH=1.0000
+bursty   persistence   vs hpa          bPW=   1 B15:+0.00 [+0.00, +0.00] pH=1.0000 B30:+0.00 [+0.00, +0.00] pH=1.0000 B60:+0.00 [+0.00, +0.00] pH=1.0000 Bpw:+0.00 [+0.00, +0.00] pH=1.0000
+bursty   ar10          vs hpa          bPW=   1 B15:-0.03 [-0.09, +0.00] pH=1.0000 B30:-0.03 [-0.09, +0.00] pH=1.0000 B60:-0.03 [-0.09, +0.00] pH=1.0000 Bpw:-0.03 [-0.09, +0.00] pH=1.0000
+bursty   ar10          vs persistence  bPW=   1 B15:-0.03 [-0.09, +0.00] pH=1.0000 B30:-0.03 [-0.09, +0.00] pH=1.0000 B60:-0.03 [-0.09, +0.00] pH=1.0000 Bpw:-0.03 [-0.09, +0.00] pH=1.0000
+bursty   prophet       vs hpa          bPW=  32 B15:+57.81 [+47.43, +72.50] pH=0.0028 B30:+57.81 [+44.78, +77.70] pH=0.0028 B60:+57.81 [+47.15, +81.36] pH=0.0028 Bpw:+57.81 [+44.62, +77.89] pH=0.0028
+bursty   prophet       vs persistence  bPW=  32 B15:+57.81 [+47.43, +72.50] pH=0.0028 B30:+57.81 [+44.78, +77.70] pH=0.0028 B60:+57.81 [+47.15, +81.36] pH=0.0028 Bpw:+57.81 [+44.62, +77.89] pH=0.0028
+bursty   prophet_lstm  vs hpa          bPW=  11 B15:+0.16 [-0.22, +0.65] pH=1.0000 B30:+0.16 [-0.29, +0.78] pH=1.0000 B60:+0.16 [-0.36, +0.85] pH=1.0000 Bpw:+0.16 [-0.22, +0.61] pH=1.0000
+bursty   prophet_lstm  vs persistence  bPW=  11 B15:+0.16 [-0.22, +0.65] pH=1.0000 B30:+0.16 [-0.29, +0.78] pH=1.0000 B60:+0.16 [-0.36, +0.85] pH=1.0000 Bpw:+0.16 [-0.22, +0.61] pH=1.0000
+{"k": 1.3, "obs_lag": 0, "startup": 1, "per_seed_k": [1.37, 1.33, 1.11]} {
+ "hpa": {
+  "live_ThU_mean": 21.102606199466845,
+  "live_ThU_sd": 7.932005186144952,
+  "sim_E3_ThU": 3.2896365421209,
+  "sim_calibrated_ThU": 22.883571303828344,
+  "rmse_pods_E3": 1.6032058931411364,
+  "rmse_pods_calibrated": 0.29447169685202956,
+  "rmse_pods_between_live_seeds": 0.7195471992003911
+ },
+ "persistence": {
+  "live_ThU_mean": 0.7760868583690654,
+  "live_ThU_sd": 0.01761541636313386,
+  "sim_E3_ThU": 0.19514542782720895,
+  "sim_calibrated_ThU": 1.2598476788520716,
+  "rmse_pods_E3": 0.3317983174411681,
+  "rmse_pods_calibrated": 0.21248216170758202,
+  "rmse_pods_between_live_seeds": 0.38253760835543277
+ },
+ "prophet_lstm": {
+  "live_ThU_mean": 0.9317439039257662,
+  "live_ThU_sd": 0.4528190479383017,
+  "sim_E3_ThU": 0.06833412306234356,
+  "sim_calibrated_ThU": 0.9821432158516439,
+  "rmse_pods_E3": 0.5600121250891926,
+  "rmse_pods_calibrated": 0.1623516801682804,
+  "rmse_pods_between_live_seeds": 0.36534049301318383
+ }
+}
+LIVE bursty-persistence-100m|bursty-hpa|Theta_U -20.33 [-40.05, -0.61] n=3
+LIVE bursty-persistence-100m|bursty-hpa|slo_violation_pct -0.57 [-1.71, +0.57] n=3
+LIVE bursty-persistence-100m|bursty-hpa|pod_minutes +195.88 [+62.04, +329.72] n=3
+LIVE bursty-prophet_lstm-100m|bursty-hpa|Theta_U -20.17 [-39.52, -0.83] n=3
+LIVE bursty-prophet_lstm-100m|bursty-hpa|slo_violation_pct -0.27 [-0.94, +0.40] n=3
+LIVE bursty-prophet_lstm-100m|bursty-hpa|pod_minutes +201.14 [+50.84, +351.45] n=3
+LIVE bursty-prophet_lstm-100m|bursty-persistence-100m|Theta_U +0.16 [-0.94, +1.25] n=3
+LIVE bursty-prophet_lstm-100m|bursty-persistence-100m|slo_violation_pct +0.30 [-0.29, +0.89] n=3
+LIVE bursty-prophet_lstm-100m|bursty-persistence-100m|pod_minutes +5.27 [-11.24, +21.78] n=3
+LIVE bursty-prophet_lstm-500m|bursty-persistence-100m|Theta_U -0.12 [-0.39, +0.16] n=3
+LIVE bursty-prophet_lstm-500m|bursty-persistence-100m|slo_violation_pct +0.10 [-0.12, +0.32] n=3
+LIVE bursty-prophet_lstm-500m|bursty-persistence-100m|pod_minutes +17.11 [-0.09, +34.31] n=3
+LIVE bursty-prophet-500m|bursty-hpa|Theta_U +56.96 [+38.90, +75.02] n=3
+LIVE bursty-prophet-500m|bursty-hpa|slo_violation_pct +90.17 [+87.34, +93.00] n=3
+LIVE bursty-prophet-500m|bursty-hpa|pod_minutes -458.64 [-589.43, -327.86] n=3
+LIVE _configs {'bursty-hpa': [1, 2, 3], 'bursty-persistence-100m': [1, 2, 3], 'bursty-prophet_lstm-100m': [1, 2, 3], 'bursty-prophet_lstm-500m': [1, 2, 3], 'bursty-prophet-500m': [1, 2, 3]}
+SYM steady {'hpa': 2.31, 'persistence': 2.31, 'ar10': 3.91, 'prophet_lstm': 1.76} {'hpa': 5968, 'persistence': 5968, 'ar10': 4971, 'prophet_lstm': 5776} same hyb/pers 55.3 same hpa/pers 100.0 hyb-hpa -0.55 [-0.85, -0.26] hyb-pers -0.55 [-0.85, -0.26] pers-hpa +0.00 [+0.00, +0.00]
+SYM diurnal {'hpa': 1.84, 'persistence': 1.84, 'ar10': 3.52, 'prophet_lstm': 2.5} {'hpa': 6192, 'persistence': 6192, 'ar10': 5198, 'prophet_lstm': 5516} same hyb/pers 49.1 same hpa/pers 100.0 hyb-hpa +0.66 [+0.39, +0.93] hyb-pers +0.66 [+0.39, +0.93] pers-hpa +0.00 [+0.00, +0.00]
+SYM ramp {'hpa': 0.84, 'persistence': 0.84, 'ar10': 0.64, 'prophet_lstm': 1.07} {'hpa': 2982, 'persistence': 2982, 'ar10': 3024, 'prophet_lstm': 2956} same hyb/pers 90.0 same hpa/pers 100.0 hyb-hpa +0.23 [-0.15, +0.53] hyb-pers +0.23 [-0.15, +0.53] pers-hpa +0.00 [+0.00, +0.00]
+SYM bursty {'hpa': 1.43, 'persistence': 1.43, 'ar10': 1.4, 'prophet_lstm': 1.59} {'hpa': 1359, 'persistence': 1359, 'ar10': 1364, 'prophet_lstm': 1354} same hyb/pers 91.7 same hpa/pers 100.0 hyb-hpa +0.16 [-0.29, +0.78] hyb-pers +0.16 [-0.29, +0.78] pers-hpa +0.00 [+0.00, +0.00]
+steady {'hpa': 3.45, 'persistence': 2.9, 'ar10': 4.4, 'prophet_lstm': 2.09} hyb-hpa -1.37 [-1.86, -0.91] hyb-pers -0.81 [-1.20, -0.45] pers-hpa -0.55 [-0.92, -0.21]
+diurnal {'hpa': 2.25, 'persistence': 2.31, 'ar10': 3.71, 'prophet_lstm': 2.78} hyb-hpa +0.54 [+0.13, +0.94] hyb-pers +0.47 [+0.15, +0.79] pers-hpa +0.07 [-0.18, +0.32]
+ramp {'hpa': 0.96, 'persistence': 0.97, 'ar10': 0.78, 'prophet_lstm': 1.19} hyb-hpa +0.23 [-0.32, +0.69] hyb-pers +0.21 [-0.21, +0.54] pers-hpa +0.01 [-0.12, +0.21]
+bursty {'hpa': 1.69, 'persistence': 1.74, 'ar10': 1.7, 'prophet_lstm': 1.88} hyb-hpa +0.19 [-0.29, +0.79] hyb-pers +0.14 [-0.29, +0.74] pers-hpa +0.05 [-0.19, +0.33]

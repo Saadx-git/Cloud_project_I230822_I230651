@@ -1,4 +1,4 @@
-# Does the Forecaster Matter? A Causal, Budget-Constrained Evaluation of Prophet–LSTM Predictive Autoscaling in Kubernetes
+# Does the Forecaster Matter? A Causal, Budget-Constrained Evaluation of Prophet–LSTM Autoscaling against Persistence in Kubernetes
 
 Code and reproducibility package for the paper. Final manuscript (IEEE LaTeX): [`final_manuscript/`](final_manuscript/).
 
@@ -6,11 +6,13 @@ Code and reproducibility package for the paper. Final manuscript (IEEE LaTeX): [
 
 | Paper | What | Script (in `cutoff3/`) | Raw results |
 |---|---|---|---|
-| E1, Table IV, Fig. 2 | Causal vs. leaky forecast accuracy | `experiments/e1_train_and_accuracy.py` | `results/e1_*` |
+| E1, Tables VII–VIII, Figs. 2, 4 | Causal vs. leaky forecast accuracy, Diebold–Mariano tests, staleness | `experiments/e1_train_and_accuracy.py`, `e6_revision_stats.py` | `results/e1_*`, `results/e6_revision.json` |
 | E2, Fig. 3 | Controller cost under CPU limits 25m–unlimited | `experiments/e2_overhead.py`, `scripts/run_e2_lowbudget.sh` | `results/e2_overhead.json`, `results/e2/raw/` |
-| E3, Table V, Fig. 5 | Trace-driven HPA vs. predictive scaling | `experiments/e3_simulate.py` | `results/e3_*` |
-| E4, Table VII, Fig. 6 | Live kind/KEDA cluster, 3 seeds | `experiments/e4_live.py`, `e4_analyze.py`, `scripts/run_e4_reps.sh` | `results/e4/`, `results/e4_live.json` |
-| E5, Table VI, Fig. 4 | Bootstrap CIs, deadline sensitivity, live aggregation | `experiments/e5_statistics.py` | `results/e5_statistics.json` |
+| E3, Table IX, Fig. 6 | Trace-driven HPA vs. predictive scaling | `experiments/e3_simulate.py` | `results/e3_*` (pre-revision: `results/v1_before_R1/`) |
+| E4, Table XI, Fig. 7 | Live kind/KEDA cluster, 3 seeds, real-time check, host monitoring | `experiments/e4_live.py`, `e4_analyze.py`, `scripts/run_e4_reps.sh`, `run_e4_revision.sh` | `results/e4/`, `results/e4_live.json` |
+| E5, Table X, Fig. 5 | Bootstrap CIs, deadline sensitivity, live aggregation | `experiments/e5_statistics.py` | `results/e5_statistics.json` |
+| E6, Tables XII–XIII, Fig. 8 | Simulator fidelity, block-length robustness | `experiments/e6_revision_stats.py` | `results/e6_revision.json` |
+| E6, Tables XIV–XV | Longer horizons, pod start-up, tuned look-back | `experiments/e6_horizon.py` | `results/e6_horizon.json`, `models/*_tuned_*` |
 
 **Reproduce the paper's tables and figures (≈1 min, no cluster needed)** from the committed raw results:
 
@@ -18,6 +20,7 @@ Code and reproducibility package for the paper. Final manuscript (IEEE LaTeX): [
 cd cutoff3
 uv venv --python 3.11 venv && VIRTUAL_ENV=$PWD/venv uv pip install -r ../cutoff2_reproduction/requirements.lock.txt
 venv/bin/python experiments/e5_statistics.py   # -> results/e5_statistics.json, report/tables/*.tex
+venv/bin/python experiments/e6_revision_stats.py  # -> results/e6_revision.json, report/tables/e6_*.tex
 venv/bin/python experiments/make_figures.py    # -> figures/*.pdf
 ```
 
@@ -65,6 +68,12 @@ Findings:
   and re-training are the real costs, and deadlines ≤ 2 s are missed at 100m.
 * **Benefit:** request-rate scaling beats the CPU HPA in every live seed (Θ_U 21.1 % → 0.9 %), but persistence
   achieves the same (0.8 %); the hybrid is not significantly better than persistence on bursty or ramping load.
+
+## Revision R1
+The manuscript was revised after review R1; the point-by-point response is in
+[`final_manuscript/Rebuttals/R1_Response.md`](final_manuscript/Rebuttals/R1_Response.md). The simulator now applies the
+HPA's 10 % tolerance to every autoscaler, which changes one earlier conclusion: under a shared replica policy the CPU HPA
+and persistence are the same scaler, and the live HPA gap comes from a drifting CPU cost per request, not from forecasting.
 
 License: MIT (see `LICENSE`). How to cite: `CITATION.cff`.
 

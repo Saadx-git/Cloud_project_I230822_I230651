@@ -55,7 +55,7 @@ def fig_accuracy():
     acc = {t: json.load(open(f"{R}/e1_accuracy_{t}.json")) for t in ("nasa", "fifa") if os.path.exists(f"{R}/e1_accuracy_{t}.json")}
     if not acc:
         return
-    fig, axes = plt.subplots(1, len(acc), figsize=(3.4 * len(acc), 2.6), sharey=True)
+    fig, axes = plt.subplots(1, len(acc), figsize=(7.16, 2.5), sharey=True)
     axes = np.atleast_1d(axes)
     for ax, (t, a) in zip(axes, acc.items()):
         base = a["persistence"]["RMSE"]
@@ -66,15 +66,16 @@ def fig_accuracy():
         ax.axvline(1, color=MUTED, lw=1, ls="--")
         ax.set_xscale("log")
         for yv, v in zip(ypos, vals):
-            ax.text(v * 1.08, yv, f"{v:.2f}", va="center", fontsize=7.5, color=INK)
+            ax.text(v * 1.08, yv, f"{v:.2f}", va="center", fontsize=7.5, color=INK, zorder=4,
+                    bbox=dict(boxstyle="square,pad=0.1", fc="white", ec="none"))
         ax.set_title(f"{t.upper()} test split ({a['_diag']['test_rows']:,} min)", fontsize=9, color=INK)
-        ax.set_xlabel("RMSE relative to persistence (lower is better)")
         ax.set_yticks(ypos, [LABEL[m] for m in order])
         ax.set_xlim(0.3, max(vals) * 2.2)
         ticks = [t for t in (0.5, 1, 2, 5, 10, 20) if t < max(vals) * 2.2]
         ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
         ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         ax.grid(axis="y", visible=False)
+    fig.supxlabel("RMSE relative to persistence (log scale, lower is better)", fontsize=9, color=INK, y=-0.06)
     save(fig, "fig_e1_causal_vs_leaky")
     rows = []
     for m in order:
@@ -101,7 +102,7 @@ def fig_overhead():
     cfgs = [("prophet_lstm", "Prophet-LSTM (as released)", "-"), ("prophet_lstm+fast", "Prophet-LSTM (optimised)", "--"),
             ("prophet", "Prophet (as released)", "-"), ("prophet+fast", "Prophet (optimised)", "--"),
             ("ar10", "AR(10)", "-"), ("persistence", "Persistence", "-")]
-    fig, axes = plt.subplots(1, 3, figsize=(10.2, 2.9))
+    fig, axes = plt.subplots(1, 3, figsize=(7.16, 2.7))
     for cfg, lab, ls in cfgs:
         d = df[df.cfg == cfg]
         if d.empty:
@@ -111,26 +112,27 @@ def fig_overhead():
         axes[1].plot(d.b * 1000, d.cold_total_wall_s, ls, color=c, lw=2, marker="o", ms=4, label=lab)
         axes[2].plot(d.b * 1000, d.cpu_mean_ms, ls, color=c, lw=2, marker="o", ms=4, label=lab)
     for ax in axes:
-        ax.set_xlabel("controller CPU limit (millicores)")
+        ax.set_xlabel("CPU limit (millicores)")
         ax.set_xscale("log")
-        ax.set_xticks([25, 50, 100, 250, 500, 1000], ["25m", "50m", "100m", "250m", "500m", "1000m"])
+        ax.set_xticks([25, 50, 100, 250, 500, 1000], ["25", "50", "100", "250", "500", "1000"], fontsize=7)
         ax.minorticks_off()
     for P in (15, 30, 60):
         for ax in axes[:2]:
             ax.axhline(P, color=MUTED, lw=0.8, ls=":")
-            ax.text(df.b.min() * 950, P * 1.05, f"P = {P} s", fontsize=7, color=MUTED, va="bottom", ha="left")
+            ax.text(1.0, P, f" P={P}s", transform=ax.get_yaxis_transform(), fontsize=6.5, color=MUTED,
+                    va="center", ha="left", clip_on=False)
     axes[0].set_yscale("log")
     axes[0].set_ylabel("per-decision latency p95 (s)")
-    axes[0].set_title("Inference latency vs. control period", fontsize=9)
+    axes[0].set_title("Inference latency (p95)", fontsize=9)
     axes[1].set_yscale("log")
-    axes[1].set_ylabel("cold start: import+load+first call (s)")
-    axes[1].set_title("Cold start (restart / kill-on-miss)", fontsize=9)
+    axes[1].set_ylabel("cold start (s)")
+    axes[1].set_title("Cold start", fontsize=9)
     axes[2].set_yscale("log")
     axes[2].set_ylabel("CPU time per decision (ms)")
     axes[2].set_title("CPU cost per decision", fontsize=9)
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, fontsize=7.5, ncol=6, loc="upper center", bbox_to_anchor=(0.5, 1.05))
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.legend(h, l, fontsize=7.5, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.04))
+    fig.tight_layout(rect=(0, 0, 1, 0.88), w_pad=1.0)
     save(fig, "fig_e2_overhead")
     rows = []
     for cfg, lab, _ in cfgs:
@@ -185,7 +187,7 @@ def fig_sim():
               "Scenario & Signal & $\\Theta_U$ (\\%) & $\\Theta_O$ (\\%) & $T_U$ (\\%) & $T_O$ (\\%) & mean pods & sat. (\\%)",
               rows, "llrrrrrr")
     # time series for the bursty and ramp scenarios
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 2.9))
+    fig, axes = plt.subplots(1, 2, figsize=(7.16, 2.5))
     for ax, sc in zip(axes, ["bursty", "ramp"]):
         ts = pd.read_csv(f"{R}/e3_timeseries_{sc}.csv.gz", parse_dates=["ds"])
         C = e3[sc]["capacity_per_pod"] * 0.7
@@ -193,13 +195,14 @@ def fig_sim():
         for s in ["hpa", "prophet_lstm", "prophet_lstm_LEAKY"]:
             ax.step(ts.ds, ts[s], where="mid", color=COL[s], lw=1.6 if s != "prophet_lstm_LEAKY" else 1.0,
                     ls="-" if s != "prophet_lstm_LEAKY" else "--", label=LABEL[s])
-        ax.set_title({"bursty": "Bursty: WorldCup98 semi-final, 7 Jul 1998 18:00-23:00",
-                      "ramp": "Gradual ramp: WorldCup98, 7 Jul 1998 09:51-16:31"}[sc], fontsize=8.5)
+        ax.set_title({"bursty": "Bursty: 7 Jul 1998, 18:00-23:00",
+                      "ramp": "Gradual ramp: 7 Jul 1998, 09:51-16:31"}[sc], fontsize=8.5)
         ax.set_ylabel("ready pods")
         ax.tick_params(axis="x", labelrotation=0)
         ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%H:%M"))
-    axes[0].legend(fontsize=7, loc="upper left")
-    fig.tight_layout()
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, fontsize=7.5, ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.02))
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
     save(fig, "fig_e3_sim_timeseries")
     # bar chart: under-provisioning vs pods across scenarios
     fig, axes = plt.subplots(1, 2, figsize=(10.2, 3.1))
@@ -232,7 +235,7 @@ def fig_live():
     p = f"{R}/e4_live.json"
     if not os.path.exists(p):
         return
-    runs = [r for r in json.load(open(p)) if not re.search(r"-s\d+$", r["run"])]  # seed-1 runs; repetitions: fig_e5
+    runs = [r for r in json.load(open(p)) if not re.search(r"-s\d+$|-w\d+-p\d+$", r["run"])]  # seed 1, 100-min slice
     if not runs:
         return
     fig, ax = plt.subplots(1, 1, figsize=(7.0, 2.9))
@@ -256,7 +259,7 @@ def fig_live():
                      "--" if not s else f"{s['late_pct']:.1f}"])
     ax.set_xlabel("trace minute (replayed at 15 s per minute)")
     ax.set_ylabel("ready pods")
-    ax.legend(fontsize=7, loc="upper left")
+    ax.legend(fontsize=7, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     fig.tight_layout()
     save(fig, "fig_e4_live")
     tex_table(f"{TAB}/e4_live.tex",
@@ -271,10 +274,11 @@ def fig_stats():
         return
     st = json.load(open(p))
     # (1) deadline sensitivity of the as-released and optimised hybrid
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 2.8))
+    fig, axes = plt.subplots(1, 2, figsize=(7.16, 2.5))
     Ds = ["0.5", "1", "2", "3", "5", "15"]
     for ax, fast, title in [(axes[0], 0, "Prophet-LSTM as released"), (axes[1], 1, "Prophet-LSTM optimised")]:
-        for b, ls, c in [(0.025, "-", "#0b0b0b"), (0.05, "--", "#52514e"), (0.1, "-", COL["prophet_lstm"]), (0.25, "--", COL["prophet_lstm"]), (0.5, ":", COL["prophet_lstm"]), (1.0, "-.", COL["prophet_lstm"])]:
+        for b, ls, c in [(0.025, "-", "#0b0b0b"), (0.05, "--", "#3d3c3a"), (0.1, "-", "#0d4a8f"), (0.25, "--", "#2a78d6"),
+                         (0.5, ":", "#e87b2a"), (1.0, "-.", "#1baf7a")]:
             k = next((k for k in st["deadline"] if k.startswith(f"prophet_lstm|fast={bool(fast)}|budget=")
                       and float(k.split("=")[-1]) == b), None)
             if k is None:
@@ -286,8 +290,9 @@ def fig_stats():
         ax.set_xlabel("decision deadline D (s)")
         ax.set_title(title, fontsize=8.5)
     axes[0].set_ylabel("late forecasts (%)")
-    axes[0].legend(fontsize=7)
-    fig.tight_layout()
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, fontsize=7.5, ncol=6, loc="upper center", bbox_to_anchor=(0.5, 1.02), columnspacing=1.0, handlelength=1.6)
+    fig.tight_layout(rect=(0, 0, 1, 0.93), w_pad=2.0)
     save(fig, "fig_e5_deadline")
     # (2) E4 repetitions: per-seed dots
     rows = st.get("e4", {}).get("runs", [])

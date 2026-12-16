@@ -1,0 +1,13 @@
+figure fig_e1_causal_vs_leaky
+table e1_accuracy.tex
+figure fig_e2_overhead
+table e2_overhead.tex
+table e2_refit.tex
+table scenarios.tex
+table e3_scaling.tex
+figure fig_e3_sim_timeseries
+figure fig_e3_sim_bars
+figure fig_e4_live
+table e4_live.tex
+figure fig_e5_deadline
+figure fig_e5_live_reps

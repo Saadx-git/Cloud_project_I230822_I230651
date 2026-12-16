@@ -1,0 +1,41 @@
+=== bursty-prophet-500m-s3: scale=0.000203 target/pod=2.80 rps n0=2
+=== bursty-prophet-500m-s3 done
+=== bursty-hpa-w30-p60: scale=0.000313 target/pod=2.80 rps n0=4
+=== bursty-hpa-w30-p60 done
+=== bursty-persistence-100m-w30-p60: scale=0.000313 target/pod=2.80 rps n0=4
+=== bursty-persistence-100m-w30-p60 done
+=== bursty-prophet_lstm-100m-w30-p60: scale=0.000313 target/pod=2.80 rps n0=4
+=== bursty-prophet_lstm-100m-w30-p60 done
+=== bursty-hpa-w30-p15: scale=0.000313 target/pod=2.80 rps n0=4
+=== bursty-hpa-w30-p15 done
+=== bursty-persistence-100m-w30-p15: scale=0.000313 target/pod=2.80 rps n0=4
+=== bursty-persistence-100m-w30-p15 done
+=== bursty-prophet_lstm-100m-w30-p15: scale=0.000313 target/pod=2.80 rps n0=4
+=== bursty-prophet_lstm-100m-w30-p15 done
+bursty-hpa-s2                       ThU= 27.14 ThO=   0.02 TU= 99.00 TO=  1.00 podmin=  515.9 SLOviol=  0.60% late=None cpu=None wall95=None
+bursty-hpa-s3                       ThU= 24.04 ThO=   0.23 TU= 95.00 TO=  5.00 podmin=  545.4 SLOviol=  0.52% late=None cpu=None wall95=None
+bursty-hpa-w30-p15                  ThU= 20.72 ThO=   3.79 TU= 80.00 TO= 20.00 podmin=  148.4 SLOviol=  0.46% late=None cpu=None wall95=None
+bursty-hpa-w30-p60                  ThU=  1.00 ThO=  49.86 TU=  3.33 TO= 96.67 podmin=  274.1 SLOviol=  2.98% late=None cpu=None wall95=None
+bursty-hpa                          ThU= 12.12 ThO=   1.88 TU= 79.00 TO= 21.00 podmin=  626.7 SLOviol=  1.11% late=None cpu=None wall95=None
+bursty-persistence-100m-s2          ThU=  0.76 ThO=   7.16 TU= 22.00 TO= 77.00 podmin=  757.8 SLOviol=  0.24% late=0.0 cpu=1.1027508500000096 wall95=1.8703133994677046
+bursty-persistence-100m-s3          ThU=  0.79 ThO=   6.40 TU= 21.00 TO= 78.00 podmin=  754.6 SLOviol=  0.26% late=0.0 cpu=1.1451061900000292 wall95=1.8792434506394784
+bursty-persistence-100m-w30-p15     ThU=  1.79 ThO=   6.35 TU= 33.33 TO= 63.33 podmin=  193.9 SLOviol=  0.05% late=0.0 cpu=1.0499518333333107 wall95=1.7715165024128494
+bursty-persistence-100m-w30-p60     ThU=  4.12 ThO=   4.86 TU= 56.67 TO= 40.00 podmin=  186.3 SLOviol=  0.15% late=0.0 cpu=1.1201981999999482 wall95=1.8882250526075948
+bursty-persistence-100m             ThU=  0.78 ThO=   7.14 TU= 19.00 TO= 80.00 podmin=  763.3 SLOviol=  0.01% late=0.0 cpu=1.0472042399999903 wall95=1.706701750015326
+bursty-prophet-500m-s2              ThU= 78.03 ThO=   0.02 TU= 99.00 TO=  1.00 podmin=  103.9 SLOviol= 91.55% late=0.0 cpu=104.2057612099999 wall95=220.8061125009408
+bursty-prophet-500m-s3              ThU= 79.02 ThO=   0.02 TU= 99.00 TO=  1.00 podmin=   97.2 SLOviol= 91.22% late=0.0 cpu=93.46662179000015 wall95=210.76270139456028
+bursty-prophet-500m                 ThU= 77.13 ThO=   0.02 TU= 99.00 TO=  1.00 podmin=  111.0 SLOviol= 89.97% late=0.0 cpu=78.17056468999998 wall95=166.17723995150294
+bursty-prophet_lstm-100m-s2         ThU=  0.68 ThO=   7.69 TU= 17.00 TO= 82.00 podmin=  768.3 SLOviol=  0.55% late=0.0 cpu=239.6405343 wall95=3024.2923376997624
+bursty-prophet_lstm-100m-s3         ThU=  1.45 ThO=   7.45 TU= 24.00 TO= 75.00 podmin=  762.1 SLOviol=  0.32% late=0.0 cpu=221.71124115999984 wall95=2477.2798190502726
+bursty-prophet_lstm-100m-w30-p15    ThU=  2.25 ThO=   6.51 TU= 36.67 TO= 60.00 podmin=  193.9 SLOviol=  0.04% late=0.0 cpu=209.07587669999967 wall95=2367.7914177504135
+bursty-prophet_lstm-100m-w30-p60    ThU=  3.07 ThO=   4.39 TU= 63.33 TO= 36.67 podmin=  187.2 SLOviol=  0.10% late=0.0 cpu=207.05775686666723 wall95=2350.5679587015034
+bursty-prophet_lstm-100m            ThU=  0.66 ThO=   7.15 TU= 16.00 TO= 83.00 podmin=  761.1 SLOviol=  0.54% late=0.0 cpu=229.89303862999952 wall95=2587.144616853402
+bursty-prophet_lstm-500m-s2         ThU=  0.52 ThO=   9.63 TU= 16.00 TO= 83.00 podmin=  781.4 SLOviol=  0.44% late=0.0 cpu=201.99425646999978 wall95=414.172427250287
+bursty-prophet_lstm-500m-s3         ThU=  0.72 ThO=   7.15 TU= 15.00 TO= 84.00 podmin=  764.4 SLOviol=  0.30% late=0.0 cpu=221.34088600999968 wall95=509.453224650224
+bursty-prophet_lstm-500m            ThU=  0.75 ThO=   9.85 TU= 14.00 TO= 85.00 podmin=  781.3 SLOviol=  0.06% late=0.0 cpu=157.86557847999984 wall95=332.62640070024645
+bursty-prophet-500m 3 {'Theta_U': 78.06, 'Theta_O': 0.02, 'T_U': 99.0, 'T_O': 1.0, 'pod_minutes': 104.04, 'slo': 90.91, 'errors': 58.86, 'late': 0.0, 'cpu': 91.95, 'p95': 199.25, 'ready_s': 24.72, 'mem': 293.33, 'rmse': 5.01, 'rmse_pers': 3.65}
+bursty-prophet_lstm-100m 3 {'Theta_U': 0.93, 'Theta_O': 7.43, 'T_U': 19.0, 'T_O': 80.0, 'pod_minutes': 763.83, 'slo': 0.47, 'errors': 0.0, 'late': 0.0, 'cpu': 230.41, 'p95': 2696.24, 'ready_s': 356.42, 'mem': 780.04, 'rmse': 2.28, 'rmse_pers': 2.29}
+bursty-prophet_lstm-100m-w30-p15 1 {'Theta_U': 2.25, 'Theta_O': 6.51, 'T_U': 36.67, 'T_O': 60.0, 'pod_minutes': 193.9, 'slo': 0.04, 'errors': 0.0, 'late': 0.0, 'cpu': 209.08, 'p95': 2367.79, 'ready_s': 393.98, 'mem': 542.45, 'rmse': 2.49, 'rmse_pers': 2.53}
+bursty-prophet_lstm-100m-w30-p60 1 {'Theta_U': 3.07, 'Theta_O': 4.39, 'T_U': 63.33, 'T_O': 36.67, 'pod_minutes': 187.2, 'slo': 0.1, 'errors': 0.0, 'late': 0.0, 'cpu': 207.06, 'p95': 2350.57, 'ready_s': 399.86, 'mem': 1148.46, 'rmse': 1.12, 'rmse_pers': 1.26}
+bursty-prophet_lstm-500m 3 {'Theta_U': 0.66, 'Theta_O': 8.87, 'T_U': 15.0, 'T_O': 84.0, 'pod_minutes': 775.68, 'slo': 0.27, 'errors': 0.0, 'late': 0.0, 'cpu': 193.73, 'p95': 418.75, 'ready_s': 56.25, 'mem': 788.86, 'rmse': 2.16, 'rmse_pers': 2.17}
+ALL_DONE

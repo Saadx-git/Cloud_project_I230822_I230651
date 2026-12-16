@@ -1,0 +1,14 @@
+\begin{tabular}{@{}llrrrr@{}}\toprule
+Trace & Pair (A vs.\ B) & DM (SE) & $p$ & DM (AE) & $p$ \\ \midrule
+NASA & AR(10) vs.\ Persistence & -35.78 & $<$0.001 & -43.55 & $<$0.001 \\
+ & Prophet--LSTM vs.\ Persistence & -28.88 & $<$0.001 & -27.77 & $<$0.001 \\
+ & Prophet--LSTM vs.\ AR(10) & +14.97 & $<$0.001 & +15.97 & $<$0.001 \\
+ & MA(5) vs.\ Persistence & -22.33 & $<$0.001 & -24.30 & $<$0.001 \\
+ & Prophet vs.\ Persistence & -0.18 & 0.859 & +2.44 & 0.015 \\
+\midrule
+FIFA & AR(10) vs.\ Persistence & -2.27 & 0.023 & +0.20 & 0.845 \\
+ & Prophet--LSTM vs.\ Persistence & +5.04 & $<$0.001 & +24.60 & $<$0.001 \\
+ & Prophet--LSTM vs.\ AR(10) & +5.19 & $<$0.001 & +22.83 & $<$0.001 \\
+ & MA(5) vs.\ Persistence & +2.78 & 0.005 & +5.71 & $<$0.001 \\
+ & Prophet vs.\ Persistence & +7.90 & $<$0.001 & +27.50 & $<$0.001 \\
+\bottomrule\end{tabular}

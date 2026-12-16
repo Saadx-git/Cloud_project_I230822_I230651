@@ -1,0 +1,57 @@
+bursty   persistence   dThU vs HPA +0.00 [+0.00, +0.00]  same=100.0%  corr(fc,y_t-1)=1.0000
+bursty   ar10          dThU vs HPA -0.03 [-0.09, +0.00]  vs pers -0.03 [-0.09, +0.00]  same=97.0%  corr(fc,y_t-1)=0.9999
+bursty   prophet       dThU vs HPA +57.81 [+44.23, +77.36]  vs pers +57.81 [+44.23, +77.36]  same=9.7%  corr(fc,y_t-1)=0.1204
+bursty   prophet_lstm  dThU vs HPA +0.16 [-0.30, +0.75]  vs pers +0.16 [-0.30, +0.75]  same=91.7%  corr(fc,y_t-1)=0.9989
+diurnal  persistence   dThU vs HPA +0.00 [+0.00, +0.00]  same=100.0%  corr(fc,y_t-1)=1.0000
+diurnal  ar10          dThU vs HPA +1.68 [+1.25, +2.08]  vs pers +1.68 [+1.25, +2.08]  same=41.5%  corr(fc,y_t-1)=0.9396
+diurnal  prophet       dThU vs HPA +4.59 [+3.29, +6.12]  vs pers +4.59 [+3.29, +6.12]  same=27.6%  corr(fc,y_t-1)=0.7933
+diurnal  prophet_lstm  dThU vs HPA +0.66 [+0.40, +0.93]  vs pers +0.66 [+0.40, +0.93]  same=49.1%  corr(fc,y_t-1)=0.9604
+ramp     persistence   dThU vs HPA +0.00 [+0.00, +0.00]  same=100.0%  corr(fc,y_t-1)=1.0000
+ramp     ar10          dThU vs HPA -0.20 [-0.53, +0.00]  vs pers -0.20 [-0.53, +0.00]  same=89.5%  corr(fc,y_t-1)=0.9997
+ramp     prophet       dThU vs HPA +6.41 [+2.49, +11.18]  vs pers +6.41 [+2.49, +11.18]  same=9.7%  corr(fc,y_t-1)=0.8699
+ramp     prophet_lstm  dThU vs HPA +0.23 [-0.15, +0.53]  vs pers +0.23 [-0.15, +0.53]  same=90.0%  corr(fc,y_t-1)=0.9986
+steady   persistence   dThU vs HPA +0.00 [+0.00, +0.00]  same=100.0%  corr(fc,y_t-1)=1.0000
+steady   ar10          dThU vs HPA +1.61 [+1.20, +2.04]  vs pers +1.61 [+1.20, +2.04]  same=41.5%  corr(fc,y_t-1)=0.8925
+steady   prophet       dThU vs HPA +0.68 [-0.05, +1.52]  vs pers +0.68 [-0.05, +1.52]  same=36.9%  corr(fc,y_t-1)=0.5761
+steady   prophet_lstm  dThU vs HPA -0.55 [-0.85, -0.24]  vs pers -0.55 [-0.85, -0.24]  same=55.3%  corr(fc,y_t-1)=0.9250
+ar10|fast=False|budget=0            p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+ar10|fast=False|budget=0.1          p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+ar10|fast=False|budget=0.25         p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+ar10|fast=False|budget=0.5          p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+ar10|fast=False|budget=1.0          p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+persistence|fast=False|budget=0     p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+persistence|fast=False|budget=0.025 p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+persistence|fast=False|budget=0.05  p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+persistence|fast=False|budget=0.1   p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+persistence|fast=False|budget=0.25  p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+persistence|fast=False|budget=0.5   p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+persistence|fast=False|budget=1.0   p95=0.00s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet|fast=False|budget=0         p95=0.11s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet|fast=False|budget=0.1       p95=1.80s late@1s=1.00 late@2s=0.00 late@3s=0.00
+prophet|fast=False|budget=0.25      p95=0.50s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet|fast=False|budget=0.5       p95=0.22s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet|fast=False|budget=1.0       p95=0.11s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet|fast=True|budget=0          p95=0.07s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet|fast=True|budget=0.1        p95=0.61s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet|fast=True|budget=0.25       p95=0.20s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet|fast=True|budget=0.5        p95=0.09s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet|fast=True|budget=1.0        p95=0.07s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet_lstm|fast=False|budget=0    p95=0.17s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet_lstm|fast=False|budget=0.025 p95=9.45s late@1s=1.00 late@2s=1.00 late@3s=1.00
+prophet_lstm|fast=False|budget=0.05 p95=5.31s late@1s=1.00 late@2s=1.00 late@3s=1.00
+prophet_lstm|fast=False|budget=0.1  p95=2.86s late@1s=1.00 late@2s=1.00 late@3s=0.00
+prophet_lstm|fast=False|budget=0.25 p95=1.05s late@1s=0.17 late@2s=0.00 late@3s=0.00
+prophet_lstm|fast=False|budget=0.5  p95=0.53s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet_lstm|fast=False|budget=1.0  p95=0.17s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet_lstm|fast=True|budget=0     p95=0.09s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet_lstm|fast=True|budget=0.025 p95=3.60s late@1s=1.00 late@2s=1.00 late@3s=0.90
+prophet_lstm|fast=True|budget=0.05  p95=2.16s late@1s=1.00 late@2s=0.30 late@3s=0.00
+prophet_lstm|fast=True|budget=0.1   p95=1.15s late@1s=0.40 late@2s=0.00 late@3s=0.00
+prophet_lstm|fast=True|budget=0.25  p95=0.46s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet_lstm|fast=True|budget=0.5   p95=0.12s late@1s=0.00 late@2s=0.00 late@3s=0.00
+prophet_lstm|fast=True|budget=1.0   p95=0.09s late@1s=0.00 late@2s=0.00 late@3s=0.00
+bursty-hpa 3 {'Theta_U': 21.1, 'Theta_O': 0.71, 'T_U': 91.0, 'T_O': 9.0, 'pod_minutes': 562.69, 'slo': 0.74, 'errors': 0.0}
+bursty-persistence-100m 3 {'Theta_U': 0.78, 'Theta_O': 6.9, 'T_U': 20.67, 'T_O': 78.33, 'pod_minutes': 758.57, 'slo': 0.17, 'errors': 0.0, 'late': 0.0, 'cpu': 1.1, 'p95': 1.82, 'ready_s': 86.44, 'mem': 188.12, 'rmse': 2.33, 'rmse_pers': 2.33}
+bursty-prophet-500m 2 {'Theta_U': 77.58, 'Theta_O': 0.02, 'T_U': 99.0, 'T_O': 1.0, 'pod_minutes': 107.45, 'slo': 90.76, 'errors': 57.38, 'late': 0.0, 'cpu': 91.19, 'p95': 193.49, 'ready_s': 22.37, 'mem': 248.22, 'rmse': 5.17, 'rmse_pers': 3.83}
+bursty-prophet_lstm-100m 3 {'Theta_U': 0.93, 'Theta_O': 7.43, 'T_U': 19.0, 'T_O': 80.0, 'pod_minutes': 763.83, 'slo': 0.47, 'errors': 0.0, 'late': 0.0, 'cpu': 230.41, 'p95': 2696.24, 'ready_s': 356.42, 'mem': 780.04, 'rmse': 2.28, 'rmse_pers': 2.29}
+bursty-prophet_lstm-500m 3 {'Theta_U': 0.66, 'Theta_O': 8.87, 'T_U': 15.0, 'T_O': 84.0, 'pod_minutes': 775.68, 'slo': 0.27, 'errors': 0.0, 'late': 0.0, 'cpu': 193.73, 'p95': 418.75, 'ready_s': 56.25, 'mem': 788.86, 'rmse': 2.16, 'rmse_pers': 2.17}

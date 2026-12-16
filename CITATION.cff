@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or its results, please cite it as below."
-title: "Does the Forecaster Matter? A Causal, Budget-Constrained Evaluation of Prophet-LSTM Predictive Autoscaling in Kubernetes - code and reproducibility package"
+title: "Does the Forecaster Matter? A Causal, Budget-Constrained Evaluation of Prophet-LSTM Autoscaling against Persistence in Kubernetes - code and reproducibility package"
 authors:
   - family-names: Azhar
     given-names: Saad

@@ -12,7 +12,7 @@ INK, MUTED, LINE = "#0b0b0b", "#52514e", "#8a8984"
 BLUE, ORANGE, GREEN, GREY = "#dbe8f8", "#fbe3d6", "#d9f1e7", "#efeeea"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8})
 
-fig, ax = plt.subplots(figsize=(10.2, 4.6))
+fig, ax = plt.subplots(figsize=(8.6, 4.0))
 ax.set_xlim(0, 102)
 ax.set_ylim(0, 46)
 ax.axis("off")
@@ -44,9 +44,9 @@ box(0.5, 18, 14, 13, "Load generator", "replay.py\nopen-loop Poisson\ntrace minu
 box(21, 18, 17, 13, "Workload service", "Deployment 'work'\nPBKDF2 per request\n100m req / 200m lim\ncapacity C = 4 req/s", fc=GREEN)
 box(45, 31, 17, 11, "Prometheus", "scrape every 5 s\napp_requests_total")
 box(45, 8, 17, 9, "metrics-server", "CPU usage, 15 s")
-box(69, 27, 30, 16, "Budgeted predictive scaler", "KEDA external scaler (gRPC), CPU limit 100m-500m\n"
-    "every period P: observe y_t -> worker.forecast(t+1)\nwait <= deadline D (= P)\n"
-    "late -> fallback y_t, kill + respawn worker\nlogs CPU/decision, latency, cgroup throttling", fc=BLUE)
+box(69, 27, 30, 16, "Budgeted predictive scaler", "KEDA external scaler (gRPC)\nCPU limit 100m-500m\n"
+    "every period $P$: observe $y_t$, forecast $t{+}1$\nwait at most deadline $D$ ($= P$)\n"
+    "late: publish $y_t$, respawn worker", fc=BLUE)
 box(69, 7, 13.5, 11, "HPA (B1)", "CPU target 70 %\ntolerance 10 %\nscale-down 75 s", fc=ORANGE)
 box(85.5, 7, 13.5, 11, "KEDA -> HPA", "AverageValue\n= 0.7 C per pod\n(milli-req/s)", fc=BLUE)
 

@@ -188,7 +188,7 @@ def write_tables(st):
         v = agg[c][k]
         return f"{v['mean']:.{nd}f}" + (f" $\\pm$ {v['sd']:.{nd}f}" if agg[c]["n"] > 1 else "")
     lines = [r"\begin{tabular}{@{}lcllllll@{}}\toprule",
-             r"Autoscaler & $n$ & $\Theta_U$ (\%) & $T_U$ (\%) & Pod-min & SLO viol.\ (\%) & Late (\%) & Ready after (s) \\ \midrule"]
+             r"Autoscaler & $n$ & $\Theta_U$ (\%) & $T_U$ (\%) & Pod-min & SLO viol.\ (\%) & Late (\%) & Ready (s) \\ \midrule"]
     for c, lab in order:
         if c not in agg:
             continue

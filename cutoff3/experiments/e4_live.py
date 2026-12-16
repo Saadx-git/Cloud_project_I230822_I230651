@@ -27,6 +27,8 @@ import sys
 import threading
 import time
 
+import numpy as np
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pbscale import data  # noqa: E402
 
@@ -56,12 +58,14 @@ def scaler_exec(code):
 
 def install(policy, cfg):
     if policy["kind"] == "hpa":
-        sh(K + ["apply", "-f", f"{ROOT}/k8s/hpa.yaml"])
+        sh(K + ["apply", "-f", "-"], inp=open(f"{ROOT}/k8s/hpa.yaml").read().replace(
+            "stabilizationWindowSeconds: 75", f"stabilizationWindowSeconds: {int(5 * cfg['step'])}"))
         return
     tmpl = string.Template(open(f"{ROOT}/k8s/scaler.yaml.tmpl").read())
     y = tmpl.substitute(MODEL=policy["model"], TRACE=cfg["trace"], FAST=str(policy.get("fast", 0)),
                         PERIOD=str(int(cfg["step"])), DEADLINE=str(cfg["step"]), BUDGET=policy["budget"],
                         LOAD_SCALE=f"{cfg['scale']:.10f}", TARGET_PER_POD=f"{cfg['target_per_pod']:.4f}")
+    y = y.replace("stabilizationWindowSeconds: 75", f"stabilizationWindowSeconds: {int(5 * cfg['step'])}")
     open(f"{cfg['outdir']}/scaler.yaml", "w").write(y)
     docs = y.split("\n---\n")
     scaled_object = docs.pop()  # last document: the ScaledObject
@@ -82,6 +86,15 @@ def install(policy, cfg):
             raise RuntimeError("scaler never became ready")
         time.sleep(3)
     cfg["scaler_ready_after_s"] = time.time() - t0
+    try:
+        started = sh(K + ["get", "pod", "-l", "app=pbscale-scaler", "-o",
+                          "jsonpath={.items[0].status.containerStatuses[0].state.running.startedAt}"]).strip()
+        cfg["scaler_container_started_at"] = started
+        cs = json.loads(scaler_exec("import urllib.request,json;print(json.dumps(json.load(urllib.request.urlopen("
+                                    "'http://127.0.0.1:8081/decisions'))['cold_starts']))"))
+        cfg["scaler_worker_cold_starts"] = cs
+    except Exception as e:  # diagnostics only
+        cfg["scaler_cold_start_diag_error"] = repr(e)
     sh(K + ["apply", "-f", "-"], inp=scaled_object)
     for _ in range(40):  # verify KEDA's HPA really scales on the external forecast metric
         time.sleep(3)
@@ -109,6 +122,58 @@ def sampler(stop, path):
             stop.wait(2.0)
 
 
+def _cpu_times():
+    v = list(map(int, open("/proc/stat").readline().split()[1:]))
+    return sum(v), v[3] + v[4]  # total, idle+iowait
+
+
+def _proc_ticks(pattern):
+    tot = 0
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            if pattern in open(f"/proc/{pid}/cmdline").read():
+                f = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
+                tot += int(f[11]) + int(f[12])
+        except OSError:
+            pass
+    return tot
+
+
+def host_monitor(stop, outdir):
+    """Host CPU utilisation, mean core clock, max thermal-zone temperature and load-generator CPU every 2 s;
+    CPU/memory of the autoscaling control plane (kubectl top) every 15 s."""
+    hz = os.sysconf("SC_CLK_TCK")
+    zones = [f"/sys/class/thermal/{z}/temp" for z in os.listdir("/sys/class/thermal") if z.startswith("thermal_zone")]
+    f = open(f"{outdir}/host.csv", "w", newline="")
+    w = csv.writer(f)
+    w.writerow(["wall", "host_cpu_pct", "mhz_mean", "mhz_min", "temp_c_max", "loadgen_cpu_pct"])
+    g = open(f"{outdir}/top.csv", "w")
+    g.write("wall,namespace,pod,cpu_m,mem_mi\n")
+    (t_prev, i_prev), lg_prev, w_prev, last_top = _cpu_times(), _proc_ticks("replay.py"), time.time(), 0
+    while not stop.wait(2.0):
+        (t, i), lg, now = _cpu_times(), _proc_ticks("replay.py"), time.time()
+        mhz = [float(l.split(":")[1]) for l in open("/proc/cpuinfo") if l.startswith("cpu MHz")]
+        temps = []
+        for z in zones:
+            try:
+                temps.append(int(open(z).read()) / 1000)
+            except (OSError, ValueError):
+                pass
+        w.writerow([now, 100 * (1 - (i - i_prev) / max(t - t_prev, 1)), np.mean(mhz), min(mhz),
+                    max(temps) if temps else "", 100 * max(lg - lg_prev, 0) / hz / (now - w_prev)])
+        f.flush()
+        (t_prev, i_prev), lg_prev, w_prev = (t, i), lg, now
+        if now - last_top >= 15:
+            last_top = now
+            out = sh(K + ["top", "pods", "-A", "--no-headers"], check=False)
+            for line in out.splitlines():
+                ns, pod, cpu, mem = line.split()[:4]
+                g.write(f"{now},{ns},{pod},{cpu.rstrip('m')},{mem.rstrip('Mi')}\n")
+            g.flush()
+    f.close()
+    g.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", default="bursty")
@@ -129,7 +194,9 @@ def main():
     scale = a.peak_pods * target / fr.y.max()  # live req/s per trace req/min
     base = f"{ROOT}/results/e4"
     os.makedirs(base, exist_ok=True)
-    slice_csv = f"{base}/slice_{a.scenario}.csv"
+    default = (a.start, a.minutes) == ("1998-07-07 18:50", 100)
+    slice_name = f"slice_{a.scenario}.csv" if default else f"slice_{a.scenario}_{a.start[-5:].replace(':', '')}_{a.minutes}m.csv"
+    slice_csv = f"{base}/{slice_name}"
     fr.to_csv(slice_csv, index=False)
     n0 = max(1, math.ceil(fr.y.iloc[0] * scale / target))
     for spec in a.runs.split(","):
@@ -145,13 +212,15 @@ def main():
         os.makedirs(outdir, exist_ok=True)
         cfg = dict(trace=sc.trace, step=a.step, scale=scale, target_per_pod=target, capacity=a.capacity,
                    outdir=outdir, policy=pol, scenario=a.scenario, start=a.start, minutes=a.minutes, n0=n0,
-                   seed=a.seed)
+                   seed=a.seed, slice=slice_name)
         print(f"=== {run}: scale={scale:.6f} target/pod={target:.2f} rps n0={n0}", flush=True)
         reset(n0)
         install(pol, cfg)
         stop = threading.Event()
         th = threading.Thread(target=sampler, args=(stop, f"{outdir}/replicas.csv"), daemon=True)
         th.start()
+        hm = threading.Thread(target=host_monitor, args=(stop, outdir), daemon=True)
+        hm.start()
         t0 = time.time() + 3
         cfg["t0"] = t0
         if pol["kind"] == "keda":
@@ -164,6 +233,7 @@ def main():
         time.sleep(5)
         stop.set()
         th.join()
+        hm.join()
         if pol["kind"] == "keda":
             open(f"{outdir}/scaler.log", "w").write(sh(K + ["logs", "deploy/pbscale-scaler"]))
             open(f"{outdir}/hpa.txt", "w").write(sh(K + ["describe", "hpa", "keda-hpa-work-predictive"], check=False))

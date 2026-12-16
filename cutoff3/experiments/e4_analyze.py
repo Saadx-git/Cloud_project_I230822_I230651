@@ -41,7 +41,7 @@ def analyze(d):
     cfg = json.load(open(f"{d}/config.json"))
     load = pd.read_csv(f"{d}/load.csv")
     rep = pd.read_csv(f"{d}/replicas.csv")
-    sl = pd.read_csv(f"{ROOT}/results/e4/slice_{cfg['scenario']}.csv")
+    sl = pd.read_csv(f"{ROOT}/results/e4/{cfg.get('slice', 'slice_' + cfg['scenario'] + '.csv')}")
     n, step, t0 = len(sl), cfg["step"], cfg["t0"]
     demand = sl.y.to_numpy(float) * cfg["scale"]
     ready = ready_per_window(rep, t0, step, n)
@@ -55,6 +55,26 @@ def analyze(d):
              lat_p95_ms_p95_over_s=float(load.lat_p95_ms.quantile(0.95)))
     out = dict(run=os.path.basename(d.rstrip("/")), policy=cfg["policy"], metrics=m, scaler_ready_after_s=cfg.get("scaler_ready_after_s"),
                series=dict(demand_rps=demand.tolist(), ready=ready.tolist()))
+    if os.path.exists(f"{d}/host.csv"):  # R1 T6: host saturation and control-plane cost during the run
+        h = pd.read_csv(f"{d}/host.csv")
+        h = h[(h.wall >= t0) & (h.wall < t0 + n * step)]
+        out["host"] = dict(cpu_pct_mean=float(h.host_cpu_pct.mean()), cpu_pct_p95=float(h.host_cpu_pct.quantile(.95)),
+                           cpu_pct_max=float(h.host_cpu_pct.max()), mhz_mean=float(h.mhz_mean.mean()),
+                           mhz_min=float(h.mhz_min.min()), temp_c_max=float(pd.to_numeric(h.temp_c_max, errors="coerce").max()),
+                           loadgen_cpu_pct_mean=float(h.loadgen_cpu_pct.mean()),
+                           loadgen_cpu_pct_max=float(h.loadgen_cpu_pct.max()))
+        tp = pd.read_csv(f"{d}/top.csv")
+        tp = tp[(tp.wall >= t0) & (tp.wall < t0 + n * step)]
+        grp = {"keda": tp.namespace.eq("keda"), "prometheus": tp.pod.str.startswith("prometheus"),
+               "metrics-server": tp.pod.str.startswith("metrics-server"), "scaler": tp.pod.str.startswith("pbscale-scaler"),
+               "control-plane": tp.namespace.eq("kube-system") & ~tp.pod.str.startswith("metrics-server"),
+               "work": tp.pod.str.startswith("work")}
+        out["control_plane"] = {}
+        for k, msk in grp.items():
+            s_ = tp[msk].groupby("wall")[["cpu_m", "mem_mi"]].sum()
+            if len(s_):
+                out["control_plane"][k] = dict(cpu_m_mean=float(s_.cpu_m.mean()), cpu_m_max=float(s_.cpu_m.max()),
+                                               mem_mi_mean=float(s_.mem_mi.mean()), mem_mi_max=float(s_.mem_mi.max()))
     if os.path.exists(f"{d}/scaler.log"):
         recs = [json.loads(l) for l in open(f"{d}/scaler.log") if l.startswith("{")]
         dec = pd.DataFrame([r for r in recs if r.get("event") == "decision"])

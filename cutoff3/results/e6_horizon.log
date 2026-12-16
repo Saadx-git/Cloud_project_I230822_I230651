@@ -1,0 +1,332 @@
+Importing plotly failed. Interactive plots will not work.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797056750.142416  724162 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+I0000 00:00:1797056750.181704  724162 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F AVX512_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797056752.201750  724162 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+Epoch 1/30
+179/179 - 6s - 31ms/step - loss: 0.0069 - val_loss: 0.0014
+Epoch 2/30
+179/179 - 3s - 14ms/step - loss: 0.0017 - val_loss: 0.0014
+Epoch 3/30
+179/179 - 2s - 12ms/step - loss: 0.0017 - val_loss: 0.0014
+Epoch 4/30
+179/179 - 2s - 14ms/step - loss: 0.0017 - val_loss: 0.0014
+Epoch 5/30
+179/179 - 3s - 16ms/step - loss: 0.0017 - val_loss: 0.0014
+Epoch 6/30
+179/179 - 2s - 14ms/step - loss: 0.0017 - val_loss: 0.0014
+nasa look-back 5 {'val_loss': 0.0013506588293239474, 'epochs': 6, 'fit_s': 18.157301425933838}
+Epoch 1/30
+179/179 - 7s - 41ms/step - loss: 0.0049 - val_loss: 0.0013
+Epoch 2/30
+179/179 - 4s - 22ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 3/30
+179/179 - 5s - 28ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 4/30
+179/179 - 5s - 27ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 5/30
+179/179 - 5s - 27ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 6/30
+179/179 - 5s - 27ms/step - loss: 0.0017 - val_loss: 0.0014
+Epoch 7/30
+179/179 - 5s - 25ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 8/30
+179/179 - 4s - 24ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 9/30
+179/179 - 5s - 26ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 10/30
+179/179 - 4s - 25ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 11/30
+179/179 - 4s - 23ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 12/30
+179/179 - 5s - 26ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 13/30
+179/179 - 5s - 25ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 14/30
+179/179 - 5s - 26ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 15/30
+179/179 - 4s - 25ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 16/30
+179/179 - 5s - 25ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 17/30
+179/179 - 4s - 22ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 18/30
+179/179 - 5s - 25ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 19/30
+179/179 - 4s - 25ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 20/30
+179/179 - 5s - 26ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 21/30
+179/179 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 22/30
+179/179 - 5s - 26ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 23/30
+179/179 - 4s - 24ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 24/30
+179/179 - 5s - 25ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 25/30
+179/179 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 26/30
+179/179 - 5s - 26ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 27/30
+179/179 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 28/30
+179/179 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 29/30
+179/179 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 30/30
+179/179 - 5s - 26ms/step - loss: 0.0016 - val_loss: 0.0013
+nasa look-back 10 {'val_loss': 0.001298482995480299, 'epochs': 30, 'fit_s': 139.96629977226257}
+Epoch 1/30
+178/178 - 8s - 47ms/step - loss: 0.0047 - val_loss: 0.0013
+Epoch 2/30
+178/178 - 8s - 42ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 3/30
+178/178 - 11s - 59ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 4/30
+178/178 - 11s - 60ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 5/30
+178/178 - 10s - 55ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 6/30
+178/178 - 10s - 59ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 7/30
+178/178 - 11s - 61ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 8/30
+178/178 - 6s - 32ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 9/30
+178/178 - 5s - 27ms/step - loss: 0.0017 - val_loss: 0.0013
+Epoch 10/30
+178/178 - 5s - 28ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 11/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 12/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 13/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 14/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 15/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 16/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 17/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 18/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 19/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 20/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 21/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 22/30
+178/178 - 5s - 28ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 23/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 24/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 25/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+Epoch 26/30
+178/178 - 5s - 27ms/step - loss: 0.0016 - val_loss: 0.0013
+nasa look-back 15 {'val_loss': 0.001281258650124073, 'epochs': 26, 'fit_s': 160.69220399856567}
+nasa h 1 {'persistence': 1.0, 'ar10_direct': 0.828, 'hybrid_released': 0.873, 'hybrid_tuned_L5': 0.871, 'hybrid_tuned_L10': 0.823, 'hybrid_tuned_L15': 0.824}
+nasa h 2 {'persistence': 1.0, 'ar10_direct': 0.801, 'hybrid_released': 0.863, 'hybrid_tuned_L5': 0.82, 'hybrid_tuned_L10': 0.791, 'hybrid_tuned_L15': 0.791}
+nasa h 3 {'persistence': 1.0, 'ar10_direct': 0.789, 'hybrid_released': 0.868, 'hybrid_tuned_L5': 0.802, 'hybrid_tuned_L10': 0.777, 'hybrid_tuned_L15': 0.778}
+nasa h 4 {'persistence': 1.0, 'ar10_direct': 0.784, 'hybrid_released': 0.873, 'hybrid_tuned_L5': 0.793, 'hybrid_tuned_L10': 0.773, 'hybrid_tuned_L15': 0.774}
+nasa h 5 {'persistence': 1.0, 'ar10_direct': 0.778, 'hybrid_released': 0.868, 'hybrid_tuned_L5': 0.782, 'hybrid_tuned_L10': 0.764, 'hybrid_tuned_L15': 0.761}
+Epoch 1/30
+275/275 - 5s - 20ms/step - loss: 0.0010 - val_loss: 2.9363e-04
+Epoch 2/30
+275/275 - 3s - 11ms/step - loss: 4.0345e-05 - val_loss: 2.8877e-04
+Epoch 3/30
+275/275 - 3s - 11ms/step - loss: 4.0166e-05 - val_loss: 2.8437e-04
+Epoch 4/30
+275/275 - 3s - 11ms/step - loss: 4.0329e-05 - val_loss: 2.8298e-04
+Epoch 5/30
+275/275 - 3s - 11ms/step - loss: 4.0318e-05 - val_loss: 2.8134e-04
+Epoch 6/30
+275/275 - 3s - 11ms/step - loss: 4.0120e-05 - val_loss: 2.7632e-04
+Epoch 7/30
+275/275 - 3s - 11ms/step - loss: 3.9811e-05 - val_loss: 2.7214e-04
+Epoch 8/30
+275/275 - 3s - 12ms/step - loss: 3.9438e-05 - val_loss: 2.6845e-04
+Epoch 9/30
+275/275 - 3s - 11ms/step - loss: 3.9019e-05 - val_loss: 2.6415e-04
+Epoch 10/30
+275/275 - 3s - 11ms/step - loss: 3.8525e-05 - val_loss: 2.5894e-04
+Epoch 11/30
+275/275 - 3s - 11ms/step - loss: 3.7900e-05 - val_loss: 2.5335e-04
+Epoch 12/30
+275/275 - 3s - 11ms/step - loss: 3.7221e-05 - val_loss: 2.4736e-04
+Epoch 13/30
+275/275 - 3s - 11ms/step - loss: 3.6556e-05 - val_loss: 2.4084e-04
+Epoch 14/30
+275/275 - 3s - 12ms/step - loss: 3.5900e-05 - val_loss: 2.3407e-04
+Epoch 15/30
+275/275 - 3s - 12ms/step - loss: 3.5200e-05 - val_loss: 2.2690e-04
+Epoch 16/30
+275/275 - 3s - 11ms/step - loss: 3.4423e-05 - val_loss: 2.1895e-04
+Epoch 17/30
+275/275 - 3s - 12ms/step - loss: 3.3565e-05 - val_loss: 2.0991e-04
+Epoch 18/30
+275/275 - 3s - 11ms/step - loss: 3.2639e-05 - val_loss: 1.9968e-04
+Epoch 19/30
+275/275 - 3s - 11ms/step - loss: 3.1681e-05 - val_loss: 1.8879e-04
+Epoch 20/30
+275/275 - 3s - 11ms/step - loss: 3.0748e-05 - val_loss: 1.7824e-04
+Epoch 21/30
+275/275 - 3s - 11ms/step - loss: 2.9885e-05 - val_loss: 1.6861e-04
+Epoch 22/30
+275/275 - 3s - 11ms/step - loss: 2.9116e-05 - val_loss: 1.6033e-04
+Epoch 23/30
+275/275 - 3s - 11ms/step - loss: 2.8439e-05 - val_loss: 1.5391e-04
+Epoch 24/30
+275/275 - 3s - 11ms/step - loss: 2.7871e-05 - val_loss: 1.5045e-04
+Epoch 25/30
+275/275 - 3s - 12ms/step - loss: 2.7396e-05 - val_loss: 1.5002e-04
+Epoch 26/30
+275/275 - 3s - 11ms/step - loss: 2.6961e-05 - val_loss: 1.5003e-04
+Epoch 27/30
+275/275 - 3s - 12ms/step - loss: 2.6592e-05 - val_loss: 1.4897e-04
+Epoch 28/30
+275/275 - 3s - 11ms/step - loss: 2.6291e-05 - val_loss: 1.4711e-04
+Epoch 29/30
+275/275 - 3s - 11ms/step - loss: 2.6037e-05 - val_loss: 1.4491e-04
+Epoch 30/30
+275/275 - 3s - 11ms/step - loss: 2.5818e-05 - val_loss: 1.4267e-04
+fifa look-back 5 {'val_loss': 0.00014267212827689946, 'epochs': 30, 'fit_s': 95.94568848609924}
+Epoch 1/30
+275/275 - 8s - 29ms/step - loss: 6.6172e-04 - val_loss: 4.9725e-04
+Epoch 2/30
+275/275 - 5s - 19ms/step - loss: 5.7133e-05 - val_loss: 4.9125e-04
+Epoch 3/30
+275/275 - 5s - 19ms/step - loss: 5.6980e-05 - val_loss: 4.5957e-04
+Epoch 4/30
+275/275 - 5s - 18ms/step - loss: 5.6130e-05 - val_loss: 4.2746e-04
+Epoch 5/30
+275/275 - 5s - 18ms/step - loss: 5.4782e-05 - val_loss: 4.0330e-04
+Epoch 6/30
+275/275 - 5s - 18ms/step - loss: 5.2744e-05 - val_loss: 3.7880e-04
+Epoch 7/30
+275/275 - 5s - 19ms/step - loss: 5.0408e-05 - val_loss: 3.5660e-04
+Epoch 8/30
+275/275 - 5s - 18ms/step - loss: 4.7664e-05 - val_loss: 3.2674e-04
+Epoch 9/30
+275/275 - 5s - 19ms/step - loss: 4.4475e-05 - val_loss: 2.7730e-04
+Epoch 10/30
+275/275 - 5s - 20ms/step - loss: 4.1430e-05 - val_loss: 2.4000e-04
+Epoch 11/30
+275/275 - 5s - 19ms/step - loss: 3.9045e-05 - val_loss: 2.1975e-04
+Epoch 12/30
+275/275 - 5s - 19ms/step - loss: 3.7392e-05 - val_loss: 2.0488e-04
+Epoch 13/30
+275/275 - 5s - 18ms/step - loss: 3.6114e-05 - val_loss: 1.9301e-04
+Epoch 14/30
+275/275 - 5s - 19ms/step - loss: 3.4968e-05 - val_loss: 1.8288e-04
+Epoch 15/30
+275/275 - 5s - 19ms/step - loss: 3.3873e-05 - val_loss: 1.7394e-04
+Epoch 16/30
+275/275 - 5s - 19ms/step - loss: 3.2837e-05 - val_loss: 1.6576e-04
+Epoch 17/30
+275/275 - 5s - 19ms/step - loss: 3.1946e-05 - val_loss: 1.6286e-04
+Epoch 18/30
+275/275 - 5s - 18ms/step - loss: 3.1079e-05 - val_loss: 1.5753e-04
+Epoch 19/30
+275/275 - 5s - 19ms/step - loss: 3.0256e-05 - val_loss: 1.5050e-04
+Epoch 20/30
+275/275 - 5s - 19ms/step - loss: 2.9518e-05 - val_loss: 1.4478e-04
+Epoch 21/30
+275/275 - 5s - 19ms/step - loss: 2.8846e-05 - val_loss: 1.4024e-04
+Epoch 22/30
+275/275 - 6s - 20ms/step - loss: 2.8220e-05 - val_loss: 1.3672e-04
+Epoch 23/30
+275/275 - 5s - 19ms/step - loss: 2.7642e-05 - val_loss: 1.3419e-04
+Epoch 24/30
+275/275 - 5s - 19ms/step - loss: 2.7119e-05 - val_loss: 1.3264e-04
+Epoch 25/30
+275/275 - 5s - 18ms/step - loss: 2.6651e-05 - val_loss: 1.3187e-04
+Epoch 26/30
+275/275 - 5s - 19ms/step - loss: 2.6242e-05 - val_loss: 1.3155e-04
+Epoch 27/30
+275/275 - 5s - 19ms/step - loss: 2.5892e-05 - val_loss: 1.3137e-04
+Epoch 28/30
+275/275 - 5s - 19ms/step - loss: 2.5601e-05 - val_loss: 1.3117e-04
+Epoch 29/30
+275/275 - 5s - 19ms/step - loss: 2.5364e-05 - val_loss: 1.3092e-04
+Epoch 30/30
+275/275 - 5s - 19ms/step - loss: 2.5174e-05 - val_loss: 1.3066e-04
+fifa look-back 10 {'val_loss': 0.00013065780512988567, 'epochs': 30, 'fit_s': 157.79031109809875}
+Epoch 1/30
+275/275 - 9s - 34ms/step - loss: 7.4124e-04 - val_loss: 6.1408e-04
+Epoch 2/30
+275/275 - 7s - 27ms/step - loss: 6.8225e-05 - val_loss: 5.4487e-04
+Epoch 3/30
+275/275 - 7s - 26ms/step - loss: 6.2104e-05 - val_loss: 4.7667e-04
+Epoch 4/30
+275/275 - 7s - 26ms/step - loss: 5.5826e-05 - val_loss: 3.6713e-04
+Epoch 5/30
+275/275 - 7s - 27ms/step - loss: 5.0467e-05 - val_loss: 3.0728e-04
+Epoch 6/30
+275/275 - 7s - 26ms/step - loss: 4.6189e-05 - val_loss: 2.8266e-04
+Epoch 7/30
+275/275 - 7s - 26ms/step - loss: 4.3214e-05 - val_loss: 2.6394e-04
+Epoch 8/30
+275/275 - 7s - 26ms/step - loss: 4.0990e-05 - val_loss: 2.4590e-04
+Epoch 9/30
+275/275 - 7s - 26ms/step - loss: 3.9119e-05 - val_loss: 2.2751e-04
+Epoch 10/30
+275/275 - 7s - 26ms/step - loss: 3.7434e-05 - val_loss: 2.0977e-04
+Epoch 11/30
+275/275 - 7s - 26ms/step - loss: 3.5921e-05 - val_loss: 1.9455e-04
+Epoch 12/30
+275/275 - 7s - 27ms/step - loss: 3.4597e-05 - val_loss: 1.8245e-04
+Epoch 13/30
+275/275 - 8s - 29ms/step - loss: 3.3409e-05 - val_loss: 1.7401e-04
+Epoch 14/30
+275/275 - 7s - 26ms/step - loss: 3.2340e-05 - val_loss: 1.6911e-04
+Epoch 15/30
+275/275 - 7s - 26ms/step - loss: 3.1379e-05 - val_loss: 1.6661e-04
+Epoch 16/30
+275/275 - 8s - 27ms/step - loss: 3.0524e-05 - val_loss: 1.6435e-04
+Epoch 17/30
+275/275 - 7s - 27ms/step - loss: 2.9767e-05 - val_loss: 1.6094e-04
+Epoch 18/30
+275/275 - 7s - 27ms/step - loss: 2.9090e-05 - val_loss: 1.5669e-04
+Epoch 19/30
+275/275 - 7s - 26ms/step - loss: 2.8470e-05 - val_loss: 1.5262e-04
+Epoch 20/30
+275/275 - 7s - 26ms/step - loss: 2.7893e-05 - val_loss: 1.4946e-04
+Epoch 21/30
+275/275 - 7s - 26ms/step - loss: 2.7357e-05 - val_loss: 1.4738e-04
+Epoch 22/30
+275/275 - 7s - 26ms/step - loss: 2.6867e-05 - val_loss: 1.4618e-04
+Epoch 23/30
+275/275 - 7s - 26ms/step - loss: 2.6431e-05 - val_loss: 1.4552e-04
+Epoch 24/30
+275/275 - 7s - 26ms/step - loss: 2.6052e-05 - val_loss: 1.4510e-04
+Epoch 25/30
+275/275 - 7s - 26ms/step - loss: 2.5732e-05 - val_loss: 1.4474e-04
+Epoch 26/30
+275/275 - 7s - 26ms/step - loss: 2.5467e-05 - val_loss: 1.4442e-04
+Epoch 27/30
+275/275 - 7s - 27ms/step - loss: 2.5251e-05 - val_loss: 1.4416e-04
+Epoch 28/30
+275/275 - 7s - 26ms/step - loss: 2.5077e-05 - val_loss: 1.4396e-04
+Epoch 29/30
+275/275 - 7s - 26ms/step - loss: 2.4938e-05 - val_loss: 1.4386e-04
+Epoch 30/30
+275/275 - 7s - 27ms/step - loss: 2.4827e-05 - val_loss: 1.4383e-04
+fifa look-back 15 {'val_loss': 0.00014382744848262519, 'epochs': 30, 'fit_s': 220.23671507835388}
+fifa h 1 {'persistence': 1.0, 'ar10_direct': 0.955, 'hybrid_released': 1.238, 'hybrid_tuned_L5': 1.734, 'hybrid_tuned_L10': 1.114, 'hybrid_tuned_L15': 1.685}
+fifa h 2 {'persistence': 1.0, 'ar10_direct': 0.924, 'hybrid_released': 1.345, 'hybrid_tuned_L5': 1.407, 'hybrid_tuned_L10': 0.992, 'hybrid_tuned_L15': 1.364}
+fifa h 3 {'persistence': 1.0, 'ar10_direct': 0.909, 'hybrid_released': 1.389, 'hybrid_tuned_L5': 1.149, 'hybrid_tuned_L10': 1.01, 'hybrid_tuned_L15': 1.333}
+fifa h 4 {'persistence': 1.0, 'ar10_direct': 0.903, 'hybrid_released': 1.417, 'hybrid_tuned_L5': 1.175, 'hybrid_tuned_L10': 1.051, 'hybrid_tuned_L15': 1.194}
+fifa h 5 {'persistence': 1.0, 'ar10_direct': 0.908, 'hybrid_released': 1.432, 'hybrid_tuned_L5': 0.988, 'hybrid_tuned_L10': 1.069, 'hybrid_tuned_L15': 1.156}
+steady {"1": {"hpa": 2.31, "oracle": 0.21, "persistence": 2.31, "ar10_direct": 3.91, "hybrid_released": 1.76, "hybrid_tuned_L15": 3.32}, "3": {"hpa": 3.38, "oracle": 0.22, "persistence": 3.4, "ar10_direct": 5.11, "hybrid_released": 2.07, "hybrid_tuned_L15": 4.27}, "5": {"hpa": 4.4, "oracle": 0.21, "persistence": 4.38, "ar10_direct": 5.61, "hybrid_released": 2.2, "hybrid_tuned_L15": 4.81}}
+ramp {"1": {"hpa": 0.84, "oracle": 0.66, "persistence": 0.84, "ar10_direct": 0.64, "hybrid_released": 1.07, "hybrid_tuned_L10": 0.88}, "3": {"hpa": 1.03, "oracle": 0.66, "persistence": 1.11, "ar10_direct": 0.66, "hybrid_released": 1.59, "hybrid_tuned_L10": 1.17}, "5": {"hpa": 1.5, "oracle": 0.66, "persistence": 1.32, "ar10_direct": 0.71, "hybrid_released": 2.4, "hybrid_tuned_L10": 1.22}}
+bursty {"1": {"hpa": 1.43, "oracle": 1.09, "persistence": 1.43, "ar10_direct": 1.4, "hybrid_released": 1.59, "hybrid_tuned_L10": 1.87}, "3": {"hpa": 1.86, "oracle": 1.09, "persistence": 2.09, "ar10_direct": 1.82, "hybrid_released": 2.12, "hybrid_tuned_L10": 2.79}, "5": {"hpa": 2.6, "oracle": 1.09, "persistence": 2.79, "ar10_direct": 2.51, "hybrid_released": 2.36, "hybrid_tuned_L10": 4.56}}
+diurnal {"1": {"hpa": 1.84, "oracle": 0.19, "persistence": 1.84, "ar10_direct": 3.52, "hybrid_released": 2.5, "hybrid_tuned_L15": 3.53}, "3": {"hpa": 2.56, "oracle": 0.2, "persistence": 2.57, "ar10_direct": 4.79, "hybrid_released": 4.04, "hybrid_tuned_L15": 4.34}, "5": {"hpa": 3.46, "oracle": 0.22, "persistence": 3.45, "ar10_direct": 5.09, "hybrid_released": 5.07, "hybrid_tuned_L15": 5.01}}
+DONE

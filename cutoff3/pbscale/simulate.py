@@ -15,6 +15,8 @@ Signals
                desired = ceil(ready_t * u / target_util); no change if |u/target - 1| <= tolerance
   predictive : forecast of the load at t+1 (from any forecaster); if the forecast was
                late (latency > deadline) the persistence fallback y_t is used instead.
+               desired = ceil(forecast / (C * target_util)); no change if
+               |forecast / (replicas_t * C * target_util) - 1| <= tolerance  (KEDA AverageValue -> HPA)
 
 Provisioned capacity at step t = ready_t * C * target_util (the load the pods can
 serve while staying at the utilisation target that the SLO is tuned for).
@@ -38,6 +40,9 @@ class Policy:
     min_pods: int = 1
     max_pods: int = 1000
     cpu_limit_ratio: float = 2.0  # pod CPU limit / CPU request
+    obs_lag: int = 0              # HPA sees CPU of step t-obs_lag (metrics-server window + sync phase)
+    pred_tolerance: bool = True   # HPA tolerance on the forecast metric too, as KEDA's HPA applies it live
+                                  # (False = the pre-revision simulator, which skipped it for predictive scalers)
 
 
 def _ceil_div(a, b):
@@ -59,7 +64,8 @@ def simulate(y, pol: Policy, kind: str, forecast=None, late=None, init_pods=None
     for t in range(T - 1):
         # ---- decision at the end of step t, for step t+1
         if kind == "hpa":
-            u = min(y[t] / (ready[t] * pol.capacity), pol.cpu_limit_ratio)
+            j = max(t - pol.obs_lag, 0)
+            u = min(y[j] / (ready[j] * pol.capacity), pol.cpu_limit_ratio)
             ratio = u / pol.target_util
             rec = ready[t] if abs(ratio - 1) <= pol.tolerance else int(np.ceil(ready[t] * ratio - 1e-9))
         else:
@@ -68,6 +74,9 @@ def simulate(y, pol: Policy, kind: str, forecast=None, late=None, init_pods=None
                 f = y[t]
                 fallback += 1
             rec = _ceil_div(f, cap_t)
+            # Kubernetes compares the metric with the current replica count (spec, incl. pods still starting)
+            if pol.pred_tolerance and abs(f / (target * cap_t) - 1) <= pol.tolerance:
+                rec = target
         rec = int(np.clip(rec, pol.min_pods, pol.max_pods))
         recs.append(rec)
         if rec >= target:
