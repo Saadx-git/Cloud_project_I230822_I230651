@@ -1,0 +1,40 @@
+Name:                                         keda-hpa-work-predictive
+Namespace:                                    default
+Labels:                                       app.kubernetes.io/managed-by=keda-operator
+                                              app.kubernetes.io/name=keda-hpa-work-predictive
+                                              app.kubernetes.io/part-of=work-predictive
+                                              app.kubernetes.io/version=2.16.1
+                                              scaledobject.keda.sh/name=work-predictive
+Annotations:                                  <none>
+CreationTimestamp:                            Fri, 18 Dec 2026 01:35:04 +0500
+Reference:                                    Deployment/work
+Metrics:                                      ( current / target )
+  "s0-forecast_mrps" (target average value):  1233556m / 1918
+Min replicas:                                 1
+Max replicas:                                 20
+Behavior:
+  Scale Up:
+    Stabilization Window: 0 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 100  Period: 15 seconds
+      - Type: Pods     Value: 4    Period: 15 seconds
+  Scale Down:
+    Stabilization Window: 75 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 100  Period: 15 seconds
+Deployment pods:       9 current / 9 desired
+Conditions:
+  Type            Status  Reason               Message
+  ----            ------  ------               -------
+  AbleToScale     True    ScaleDownStabilized  recent recommendations were higher than current one, applying the highest recent recommendation
+  ScalingActive   True    ValidMetricFound     the HPA was able to successfully calculate a replica count from external metric s0-forecast_mrps(&LabelSelector{MatchLabels:map[string]string{scaledobject.keda.sh/name: work-predictive,},MatchExpressions:[]LabelSelectorRequirement{},})
+  ScalingLimited  False   DesiredWithinRange   the desired count is within the acceptable range
+Events:
+  Type    Reason             Age                  From                       Message
+  ----    ------             ----                 ----                       -------
+  Normal  SuccessfulRescale  4m37s                horizontal-pod-autoscaler  New size: 6; reason: All metrics below target
+  Normal  SuccessfulRescale  3m37s                horizontal-pod-autoscaler  New size: 8; reason: external metric s0-forecast_mrps(&LabelSelector{MatchLabels:map[string]string{scaledobject.keda.sh/name: work-predictive,},MatchExpressions:[]LabelSelectorRequirement{},}) above target
+  Normal  SuccessfulRescale  67s (x2 over 6m23s)  horizontal-pod-autoscaler  New size: 7; reason: All metrics below target
+  Normal  SuccessfulRescale  52s                  horizontal-pod-autoscaler  New size: 9; reason: external metric s0-forecast_mrps(&LabelSelector{MatchLabels:map[string]string{scaledobject.keda.sh/name: work-predictive,},MatchExpressions:[]LabelSelectorRequirement{},}) above target

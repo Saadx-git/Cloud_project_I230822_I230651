@@ -1,0 +1,18 @@
+\begin{tabular}{@{}lrrrrrrrrrr@{}}\toprule
+& & Pace & & \multicolumn{2}{c}{Cold start (s)} & \multicolumn{2}{c}{Latency (ms)} & \multicolumn{2}{c}{CPU (ms)} & RSS \\ \cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+Forecaster & CPU & (s) & Starts & med. & p95 & med. & p95 & med. & p95 & (MB) \\ \midrule
+Prophet--LSTM & 25m & 15 & 10 & 907 & 964 & 8949 & 9910 & 270 & 296 & 699 \\
+Prophet--LSTM & 50m & 15 & 10 & 511 & 556 & 5049 & 5510 & 252 & 274 & 694 \\
+Prophet--LSTM & 100m & 15 & 10 & 252 & 271 & 2398 & 2698 & 242 & 273 & 701 \\
+Prophet--LSTM & 250m & 15 & 10 & 98 & 102 & 900 & 1009 & 235 & 268 & 697 \\
+Prophet--LSTM & 500m & 15 & 10 & 47 & 50 & 399 & 507 & 222 & 266 & 700 \\
+Prophet--LSTM & 1000m & 15 & 10 & 14.1 & 14.5 & 155 & 177 & 157 & 178 & 701 \\
+Prophet--LSTM & 25m & 60 & 10 & 924 & 964 & 9098 & 9908 & 273 & 297 & 701 \\
+Prophet--LSTM & 50m & 60 & 10 & 517 & 556 & 4998 & 5597 & 250 & 280 & 699 \\
+Prophet--LSTM & 100m & 60 & 10 & 261 & 278 & 2399 & 2700 & 247 & 274 & 701 \\
+Prophet--LSTM & 250m & 60 & 10 & 77 & 82 & 701 & 787 & 188 & 206 & 699 \\
+Prophet--LSTM & 500m & 60 & 10 & 31 & 33 & 223 & 313 & 145 & 174 & 699 \\
+Prophet--LSTM & 1000m & 60 & 10 & 14.0 & 14.8 & 134 & 146 & 135 & 148 & 700 \\
+Boosted trees & 100m & 15 & 10 & 87 & 90 & 3.6 & 93.0 & 3.5 & 5.2 & 180 \\
+Persistence & 100m & 15 & 10 & 30 & 31 & 0.4 & 0.5 & 0.4 & 0.5 & 90 \\
+\bottomrule\end{tabular}

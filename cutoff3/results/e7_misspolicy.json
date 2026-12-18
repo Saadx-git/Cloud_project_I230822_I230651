@@ -1,0 +1,377 @@
+{
+ "abandon": {
+  "bursty-prophet_lstm-100m-cal-w30-p15-abandon": {
+   "scenario": "bursty",
+   "kind": "prophet_lstm",
+   "seed": 1,
+   "capacity_before": 2.9323648151258133,
+   "capacity_in_run": 2.9358139534883723,
+   "Theta_U": 3.8596302936009494,
+   "Theta_O": 7.031131340622194,
+   "T_U": 36.66666666666667,
+   "pod_minutes": 193.76666666666668,
+   "requests": 5786,
+   "slo_violation_pct": 4.770134808157622,
+   "errors_pct": 0.0,
+   "lat_p95_ms_median_over_s": 298.27,
+   "rescored": {
+    "Theta_U": 3.821041640806961,
+    "Theta_O": 7.113896204399025
+   },
+   "replay_published": {
+    "Theta_U": 1.3951938426659194,
+    "scale_up_after_s": [
+     47.8581919670105,
+     18.41914415359497,
+     19.033783674240112
+    ]
+   },
+   "mhz_mean": 936.3027511415524,
+   "mhz_max": 1000.51225,
+   "below_900_pct": 20.091324200913242,
+   "host_cpu": 17.478669297668144,
+   "late_pct": 50.0,
+   "fallback_pct": 50.0,
+   "decisions": 30,
+   "reasons": {
+    "deadline": 15,
+    "ok": 15
+   },
+   "on_miss": "abandon",
+   "deadline_s": 3.79,
+   "worker_cold_starts": [
+    {
+     "load_wall_ms": 584342.8905599939,
+     "load_cpu_ms": 38792.472752,
+     "rss_mb": 682.55859375,
+     "spawn_to_ready_ms": 597644.3939420059
+    }
+   ],
+   "throttled_ms": 13344.486700000001,
+   "forecast_cpu_ms": 367.59343246666566,
+   "wall_p50": 3790.7843140019395,
+   "wall_p95": 3794.0628021013254,
+   "wall_max": 3841.870210999332,
+   "ready_after_s": 626.5811884403229,
+   "sim": {
+    "Theta_U": 3.1222525932983567,
+    "Theta_O": 4.573049627952041,
+    "T_U": 56.66666666666667,
+    "pod_minutes": 187.0,
+    "rmse_pods": 0.8028421735033329,
+    "within_one_pod_pct": 93.33333333333333
+   }
+  },
+  "bursty-prophet_lstm-250m-cal-w30-p15-abandon": {
+   "scenario": "bursty",
+   "kind": "prophet_lstm",
+   "seed": 1,
+   "capacity_before": 3.0199122029160956,
+   "capacity_in_run": 2.8972536348949918,
+   "Theta_U": 4.262712865608255,
+   "Theta_O": 4.854915318553034,
+   "T_U": 60.0,
+   "pod_minutes": 185.4,
+   "requests": 5978,
+   "slo_violation_pct": 6.908665105386417,
+   "errors_pct": 0.0,
+   "lat_p95_ms_median_over_s": 324.56,
+   "rescored": {
+    "Theta_U": 6.644103777736484,
+    "Theta_O": 3.15059291257459
+   },
+   "replay_published": {
+    "Theta_U": 2.69151035101952,
+    "scale_up_after_s": [
+     15.457762718200684,
+     16.234652996063232,
+     15.27833890914917
+    ]
+   },
+   "mhz_mean": 945.0542893835617,
+   "mhz_max": 1000.258625,
+   "below_900_pct": 17.80821917808219,
+   "host_cpu": 18.82910900249487,
+   "late_pct": 96.66666666666667,
+   "fallback_pct": 96.66666666666667,
+   "decisions": 30,
+   "reasons": {
+    "deadline": 29,
+    "ok": 1
+   },
+   "on_miss": "abandon",
+   "deadline_s": 1.36,
+   "worker_cold_starts": [
+    {
+     "load_wall_ms": 196901.74995899724,
+     "load_cpu_ms": 37595.998147000006,
+     "rss_mb": 683.9375,
+     "spawn_to_ready_ms": 201324.16611901135
+    }
+   ],
+   "throttled_ms": 2120.0423,
+   "forecast_cpu_ms": 344.3196759999978,
+   "wall_p50": 1361.6310890065506,
+   "wall_p95": 1386.0124921513489,
+   "wall_max": 1408.2532730099047,
+   "ready_after_s": 216.11251401901245,
+   "sim": {
+    "Theta_U": 3.1222525932983425,
+    "Theta_O": 4.573049627952051,
+    "T_U": 56.66666666666667,
+    "pod_minutes": 187.0,
+    "rmse_pods": 0.4230401434414504,
+    "within_one_pod_pct": 100.0
+   }
+  },
+  "bursty-prophet_lstm-50m-cal-w30-p15-abandon": {
+   "scenario": "bursty",
+   "kind": "prophet_lstm",
+   "seed": 1,
+   "capacity_before": 2.9192084420981623,
+   "capacity_in_run": 3.03213909378293,
+   "Theta_U": 5.378522276249574,
+   "Theta_O": 4.725158687817758,
+   "T_U": 56.66666666666667,
+   "pod_minutes": 184.0,
+   "requests": 5755,
+   "slo_violation_pct": 6.255430060816681,
+   "errors_pct": 0.0,
+   "lat_p95_ms_median_over_s": 300.67,
+   "rescored": {
+    "Theta_U": 3.656421662180291,
+    "Theta_O": 6.846319223193588
+   },
+   "replay_published": {
+    "Theta_U": 4.196527054501115,
+    "scale_up_after_s": [
+     21.928826808929443,
+     9.429458141326904,
+     10.219350814819336
+    ]
+   },
+   "mhz_mean": 942.4146660958904,
+   "mhz_max": 1000.246,
+   "below_900_pct": 17.80821917808219,
+   "host_cpu": 18.37039458744007,
+   "late_pct": 100.0,
+   "fallback_pct": 100.0,
+   "decisions": 30,
+   "reasons": {
+    "deadline": 30
+   },
+   "on_miss": "abandon",
+   "deadline_s": 7.15,
+   "worker_cold_starts": [
+    {
+     "load_wall_ms": 1346499.4237240027,
+     "load_cpu_ms": 39115.412952,
+     "rss_mb": 682.88671875,
+     "spawn_to_ready_ms": 1375602.2037380026
+    }
+   ],
+   "throttled_ms": 20907.886433333337,
+   "forecast_cpu_ms": null,
+   "wall_p50": 7157.246086499072,
+   "wall_p95": 7175.073908248305,
+   "wall_max": 7190.872412989847,
+   "ready_after_s": 1452.8490195274353,
+   "sim": {
+    "Theta_U": 3.1222525932983527,
+    "Theta_O": 4.573049627952046,
+    "T_U": 56.66666666666667,
+    "pod_minutes": 187.0,
+    "rmse_pods": 0.5772219548710749,
+    "within_one_pod_pct": 96.66666666666667
+   }
+  }
+ },
+ "kill": {
+  "bursty-prophet_lstm-100m-cal-w30-p15-kill": {
+   "scenario": "bursty",
+   "kind": "prophet_lstm",
+   "seed": 1,
+   "capacity_before": 3.02791739841337,
+   "capacity_in_run": 2.9862922655146633,
+   "Theta_U": 4.206998195388198,
+   "Theta_O": 4.761021892004047,
+   "T_U": 56.66666666666667,
+   "pod_minutes": 185.66666666666669,
+   "requests": 5991,
+   "slo_violation_pct": 6.760140210315473,
+   "errors_pct": 0.0,
+   "lat_p95_ms_median_over_s": 343.76,
+   "rescored": {
+    "Theta_U": 4.945886694816961,
+    "Theta_O": 4.117582524079302
+   },
+   "replay_published": {
+    "Theta_U": 2.482968191615684,
+    "scale_up_after_s": [
+     17.572296142578125,
+     18.04649591445923,
+     18.954907655715942
+    ]
+   },
+   "mhz_mean": 938.1498670091324,
+   "mhz_max": 1000.41125,
+   "below_900_pct": 21.91780821917808,
+   "host_cpu": 18.614191061913623,
+   "late_pct": 100.0,
+   "fallback_pct": 100.0,
+   "decisions": 30,
+   "reasons": {
+    "cold_start": 27,
+    "deadline": 3
+   },
+   "on_miss": "kill",
+   "deadline_s": 3.79,
+   "worker_cold_starts": [
+    {
+     "load_wall_ms": 591299.0850160059,
+     "load_cpu_ms": 39037.163518999994,
+     "rss_mb": 682.65625,
+     "spawn_to_ready_ms": 604343.1032890002
+    }
+   ],
+   "throttled_ms": 22654.214333333333,
+   "forecast_cpu_ms": null,
+   "wall_p50": 3793.797866001114,
+   "wall_p95": 4786.238264150234,
+   "wall_max": 4891.652487000101,
+   "ready_after_s": 633.6156675815582,
+   "sim": {
+    "Theta_U": 3.1222525932983514,
+    "Theta_O": 4.573049627952048,
+    "T_U": 56.66666666666667,
+    "pod_minutes": 187.0,
+    "rmse_pods": 0.42198823926037804,
+    "within_one_pod_pct": 100.0
+   }
+  },
+  "bursty-prophet_lstm-250m-cal-w30-p15-kill": {
+   "scenario": "bursty",
+   "kind": "prophet_lstm",
+   "seed": 1,
+   "capacity_before": 2.9888450093662455,
+   "capacity_in_run": 2.925284512617517,
+   "Theta_U": 4.930148185595747,
+   "Theta_O": 4.8062947388348976,
+   "T_U": 56.66666666666667,
+   "pod_minutes": 184.6,
+   "requests": 5912,
+   "slo_violation_pct": 7.2056833558863325,
+   "errors_pct": 0.0,
+   "lat_p95_ms_median_over_s": 340.73,
+   "rescored": {
+    "Theta_U": 6.103884396665038,
+    "Theta_O": 3.85607421465054
+   },
+   "replay_published": {
+    "Theta_U": 2.6965017896111676,
+    "scale_up_after_s": [
+     15.554383993148804,
+     16.733270168304443,
+     17.84491539001465
+    ]
+   },
+   "mhz_mean": 945.4946883561645,
+   "mhz_max": 1000.42525,
+   "below_900_pct": 17.35159817351598,
+   "host_cpu": 21.514888419190722,
+   "late_pct": 100.0,
+   "fallback_pct": 100.0,
+   "decisions": 30,
+   "reasons": {
+    "cold_start": 23,
+    "deadline": 7
+   },
+   "on_miss": "kill",
+   "deadline_s": 1.36,
+   "worker_cold_starts": [
+    {
+     "load_wall_ms": 197807.1682449954,
+     "load_cpu_ms": 37624.777402,
+     "rss_mb": 682.48046875,
+     "spawn_to_ready_ms": 202392.64832199842
+    }
+   ],
+   "throttled_ms": 6290.195333333334,
+   "forecast_cpu_ms": null,
+   "wall_p50": 1361.3293829985196,
+   "wall_p95": 1764.1597255504166,
+   "wall_max": 1784.9650150019443,
+   "ready_after_s": 217.57239413261414,
+   "sim": {
+    "Theta_U": 3.122252593298348,
+    "Theta_O": 4.573049627952051,
+    "T_U": 56.66666666666667,
+    "pod_minutes": 187.0,
+    "rmse_pods": 0.5192587309132409,
+    "within_one_pod_pct": 100.0
+   }
+  },
+  "bursty-prophet_lstm-50m-cal-w30-p15-kill": {
+   "scenario": "bursty",
+   "kind": "prophet_lstm",
+   "seed": 1,
+   "capacity_before": 2.961176666491926,
+   "capacity_in_run": 3.0105552218312885,
+   "Theta_U": 7.208110115101887,
+   "Theta_O": 4.583381718518131,
+   "T_U": 60.0,
+   "pod_minutes": 179.9,
+   "requests": 5847,
+   "slo_violation_pct": 6.054386865059005,
+   "errors_pct": 0.0,
+   "lat_p95_ms_median_over_s": 315.515,
+   "rescored": {
+    "Theta_U": 6.347376768912402,
+    "Theta_O": 5.34641175394782
+   },
+   "replay_published": {
+    "Theta_U": 5.27334160945779,
+    "scale_up_after_s": [
+     19.967334508895874,
+     20.414908409118652,
+     21.449883222579956
+    ]
+   },
+   "mhz_mean": 945.043631849315,
+   "mhz_max": 1000.512625,
+   "below_900_pct": 17.80821917808219,
+   "host_cpu": 18.853480599724175,
+   "late_pct": 100.0,
+   "fallback_pct": 100.0,
+   "decisions": 30,
+   "reasons": {
+    "cold_start": 28,
+    "deadline": 2
+   },
+   "on_miss": "kill",
+   "deadline_s": 7.15,
+   "worker_cold_starts": [
+    {
+     "load_wall_ms": 1455363.2113799977,
+     "load_cpu_ms": 41548.536033,
+     "rss_mb": 681.97265625,
+     "spawn_to_ready_ms": 1485199.6623659944
+    }
+   ],
+   "throttled_ms": 57518.75139999999,
+   "forecast_cpu_ms": null,
+   "wall_p50": 7156.783712001925,
+   "wall_p95": 8319.228443098831,
+   "wall_max": 9300.082383997506,
+   "ready_after_s": 1559.4365875720978,
+   "sim": {
+    "Theta_U": 3.122252593298347,
+    "Theta_O": 4.57304962795205,
+    "T_U": 56.66666666666667,
+    "pod_minutes": 187.0,
+    "rmse_pods": 0.6329531022355682,
+    "within_one_pod_pct": 96.66666666666667
+   }
+  }
+ }
+}

@@ -1,0 +1,15 @@
+\begin{tabular}{@{}llrrrrrrrrrr@{}}\toprule
+& & \multicolumn{2}{c}{Pod capacity (req/s)} & \multicolumn{2}{c}{$\Theta_U$ (\%)} & $\Theta_O$ & Pod- & SLO & \multicolumn{3}{c}{Simulator} \\ \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){10-12}
+Slice & Scaler & before & in run & before & in run & (\%) & min & viol. (\%) & $\Theta_U$ & pod-min & RMSE \\ \midrule
+WorldCup98, 4$\times$ (3 seeds) & HPA & 2.92$\pm$0.14 & 2.91$\pm$0.07 & 3.8$\pm$2.3 & 3.7$\pm$0.4 & 6.4$\pm$1.9 & 191$\pm$8 & 5.1$\pm$1.7 & 4.0 & 187 & 0.66 \\
+ & Persistence@100m & 2.96$\pm$0.03 & 2.94$\pm$0.06 & 1.8$\pm$0.6 & 2.1$\pm$0.7 & 8.0$\pm$1.3 & 198$\pm$3 & 4.9$\pm$0.9 & 4.0 & 187 & 0.78 \\
+ & Hybrid@100m & 3.02$\pm$0.03 & 2.96$\pm$0.03 & 2.9$\pm$0.6 & 3.6$\pm$0.5 & 7.1$\pm$0.8 & 194$\pm$3 & 5.0$\pm$0.8 & 3.1 & 187 & 0.70 \\
+\midrule
+WorldCup98, real time (5 seeds) & HPA & 3.02$\pm$0.02 & 2.92$\pm$0.02 & 0.3$\pm$0.1 & 0.7$\pm$0.2 & 11.4$\pm$1.5 & 209$\pm$3 & 3.7$\pm$0.2 & 4.0 & 187 & 1.03 \\
+ & Persistence@100m & 3.05$\pm$0.02 & 2.90$\pm$0.04 & 3.2$\pm$0.5 & 6.1$\pm$0.5 & 5.3$\pm$0.5 & 189$\pm$2 & 5.8$\pm$0.5 & 4.0 & 187 & 0.42 \\
+ & Hybrid@100m & 3.04$\pm$0.02 & 2.91$\pm$0.02 & 2.8$\pm$0.6 & 5.4$\pm$0.3 & 5.1$\pm$0.3 & 190$\pm$2 & 5.3$\pm$0.5 & 3.1 & 187 & 0.44 \\
+\midrule
+NASA, 4$\times$ (1 seed) & HPA & 3.02 & 2.91 & 2.6 & 3.0 & 48.1 & 241 & 4.2 & 1.8 & 245 & 1.35 \\
+ & Persistence@100m & 3.02 & 2.46 & 1.4 & 5.6 & 50.3 & 244 & (12.0) & 1.8 & 245 & 0.65 \\
+ & Hybrid@500m & 2.74 & 2.80 & 2.4 & 2.1 & 38.6 & 225 & (6.4) & 2.8 & 222 & 0.65 \\
+\bottomrule\end{tabular}

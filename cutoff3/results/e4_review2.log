@@ -1,0 +1,72 @@
+CPU clock is not fixed: see scripts/run_e4_review2.sh
+=== bursty-hpa-cal-w30-p15-s1: scale=0.000234 target/pod=2.09 rps C=2.99 n0=4
+=== bursty-hpa-cal-w30-p15-s1 done
+=== bursty-persistence-100m-cal-w30-p15-s1: scale=0.000232 target/pod=2.08 rps C=2.97 n0=4
+=== bursty-persistence-100m-cal-w30-p15-s1 done
+=== bursty-prophet_lstm-100m-cal-w30-p15-s1: scale=0.000233 target/pod=2.09 rps C=2.99 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p15-s1 done
+CPU clock is not fixed: see scripts/run_e4_review2.sh
+=== bursty-hpa-cal-w30-p15-s2: scale=0.000216 target/pod=1.94 rps C=2.77 n0=4
+=== bursty-hpa-cal-w30-p15-s2 done
+=== bursty-persistence-100m-cal-w30-p15-s2: scale=0.000229 target/pod=2.05 rps C=2.93 n0=4
+=== bursty-persistence-100m-cal-w30-p15-s2 done
+=== bursty-prophet_lstm-100m-cal-w30-p15-s2: scale=0.000236 target/pod=2.12 rps C=3.02 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p15-s2 done
+=== bursty-hpa-cal-w30-p15-s3: scale=0.000235 target/pod=2.11 rps C=3.01 n0=4
+=== bursty-hpa-cal-w30-p15-s3 done
+=== bursty-persistence-100m-cal-w30-p15-s3: scale=0.000234 target/pod=2.09 rps C=2.99 n0=4
+=== bursty-persistence-100m-cal-w30-p15-s3 done
+=== bursty-prophet_lstm-100m-cal-w30-p15-s3: scale=0.000238 target/pod=2.13 rps C=3.05 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p15-s3 done
+=== diurnal-hpa-cal-w30-p15-s1: scale=0.340868 target/pod=2.11 rps C=3.02 n0=8
+=== diurnal-hpa-cal-w30-p15-s1 done
+=== diurnal-persistence-100m-cal-w30-p15-s1: scale=0.341521 target/pod=2.12 rps C=3.02 n0=8
+=== diurnal-persistence-100m-cal-w30-p15-s1 done
+=== diurnal-prophet_lstm-500m-cal-w30-p15-s1: scale=0.309333 target/pod=1.92 rps C=2.74 n0=8
+=== diurnal-prophet_lstm-500m-cal-w30-p15-s1 done
+CORE_DONE
+CORE_DONE
+=== bursty-prophet_lstm-100m-cal-w30-p15-abandon: scale=0.000229 target/pod=2.05 rps C=2.93 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p15-abandon done
+=== bursty-prophet_lstm-100m-cal-w30-p15-kill: scale=0.000237 target/pod=2.12 rps C=3.03 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p15-kill done
+=== bursty-hpa-cal-w30-p60-s1: scale=0.000235 target/pod=2.10 rps C=3.00 n0=4
+=== bursty-hpa-cal-w30-p60-s1 done
+=== bursty-persistence-100m-cal-w30-p60-s1: scale=0.000240 target/pod=2.15 rps C=3.07 n0=4
+=== bursty-persistence-100m-cal-w30-p60-s1 done
+=== bursty-prophet_lstm-100m-cal-w30-p60-s1: scale=0.000241 target/pod=2.16 rps C=3.08 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p60-s1 done
+=== bursty-hpa-cal-w30-p60-s2: scale=0.000237 target/pod=2.12 rps C=3.03 n0=4
+=== bursty-hpa-cal-w30-p60-s2 done
+=== bursty-persistence-100m-cal-w30-p60-s2: scale=0.000241 target/pod=2.16 rps C=3.09 n0=4
+=== bursty-persistence-100m-cal-w30-p60-s2 done
+=== bursty-prophet_lstm-100m-cal-w30-p60-s2: scale=0.000238 target/pod=2.13 rps C=3.05 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p60-s2 done
+=== bursty-hpa-cal-w30-p60-s3: scale=0.000233 target/pod=2.09 rps C=2.99 n0=4
+=== bursty-hpa-cal-w30-p60-s3 done
+=== bursty-persistence-100m-cal-w30-p60-s3: scale=0.000237 target/pod=2.13 rps C=3.04 n0=4
+=== bursty-persistence-100m-cal-w30-p60-s3 done
+=== bursty-prophet_lstm-100m-cal-w30-p60-s3: scale=0.000237 target/pod=2.12 rps C=3.03 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p60-s3 done
+=== bursty-hpa-cal-w30-p60-s4: scale=0.000238 target/pod=2.13 rps C=3.04 n0=4
+=== bursty-hpa-cal-w30-p60-s4 done
+=== bursty-persistence-100m-cal-w30-p60-s4: scale=0.000237 target/pod=2.13 rps C=3.04 n0=4
+=== bursty-persistence-100m-cal-w30-p60-s4 done
+=== bursty-prophet_lstm-100m-cal-w30-p60-s4: scale=0.000237 target/pod=2.13 rps C=3.04 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p60-s4 done
+=== bursty-hpa-cal-w30-p60-s5: scale=0.000237 target/pod=2.13 rps C=3.04 n0=4
+=== bursty-hpa-cal-w30-p60-s5 done
+=== bursty-persistence-100m-cal-w30-p60-s5: scale=0.000237 target/pod=2.12 rps C=3.03 n0=4
+=== bursty-persistence-100m-cal-w30-p60-s5 done
+=== bursty-prophet_lstm-100m-cal-w30-p60-s5: scale=0.000236 target/pod=2.12 rps C=3.02 n0=4
+=== bursty-prophet_lstm-100m-cal-w30-p60-s5 done
+ALL_DONE
+=== bursty-prophet_lstm-50m-cal-w30-p15-abandon: scale=0.000228 target/pod=2.04 rps C=2.92 n0=4
+=== bursty-prophet_lstm-50m-cal-w30-p15-abandon done
+=== bursty-prophet_lstm-50m-cal-w30-p15-kill: scale=0.000231 target/pod=2.07 rps C=2.96 n0=4
+=== bursty-prophet_lstm-50m-cal-w30-p15-kill done
+=== bursty-prophet_lstm-250m-cal-w30-p15-abandon: scale=0.000236 target/pod=2.11 rps C=3.02 n0=4
+=== bursty-prophet_lstm-250m-cal-w30-p15-abandon done
+=== bursty-prophet_lstm-250m-cal-w30-p15-kill: scale=0.000234 target/pod=2.09 rps C=2.99 n0=4
+=== bursty-prophet_lstm-250m-cal-w30-p15-kill done
+T4B_DONE

@@ -52,6 +52,27 @@ def reset(n0):
     time.sleep(20)  # let metrics-server / Prometheus forget the previous run
 
 
+def calibrate(seconds=90, rps=2.5):
+    """Pod capacity C (req/s at 100 % of the CPU request), measured now on one pod: all CPU that the pod uses per
+    served request (cgroup counter), at about the utilisation that the autoscalers aim for."""
+    def usage():
+        out = sh(K + ["exec", "deploy/work", "--", "cat", "/sys/fs/cgroup/cpu.stat"])
+        return int(out.split("usage_usec")[1].split()[0]) / 1e6
+    d = f"{ROOT}/results/e4"
+    open(f"{d}/calib.csv", "w").write("ds,y\n2000-01-01,1\n")
+    c0 = usage()
+    sh([sys.executable, f"{ROOT}/loadgen/replay.py", "--trace-csv", f"{d}/calib.csv", "--scale", str(rps),
+        "--step", str(seconds), "--out", f"{d}/calib_load.csv"])
+    cpu = usage() - c0
+    served = sum(int(r["ok"]) for r in csv.DictReader(open(f"{d}/calib_load.csv")))
+    return 0.1 * served / cpu  # CPU request: 100m
+
+
+def clock_locked():
+    p = "/sys/devices/system/cpu/intel_pstate/"
+    return open(p + "no_turbo").read().strip() == "1" and open(p + "min_perf_pct").read().strip() == "100"
+
+
 def scaler_exec(code):
     return sh(K + ["exec", "deploy/pbscale-scaler", "--", "python", "-c", code])
 
@@ -63,7 +84,7 @@ def install(policy, cfg):
         return
     tmpl = string.Template(open(f"{ROOT}/k8s/scaler.yaml.tmpl").read())
     y = tmpl.substitute(MODEL=policy["model"], TRACE=cfg["trace"], FAST=str(policy.get("fast", 0)),
-                        PERIOD=str(int(cfg["step"])), DEADLINE=str(cfg["step"]), BUDGET=policy["budget"],
+                        PERIOD=str(int(cfg["step"])), DEADLINE=str(cfg["deadline"]), ON_MISS=cfg["on_miss"], BUDGET=policy["budget"],
                         LOAD_SCALE=f"{cfg['scale']:.10f}", TARGET_PER_POD=f"{cfg['target_per_pod']:.4f}")
     y = y.replace("stabilizationWindowSeconds: 75", f"stabilizationWindowSeconds: {int(5 * cfg['step'])}")
     open(f"{cfg['outdir']}/scaler.yaml", "w").write(y)
@@ -82,7 +103,7 @@ def install(policy, cfg):
                 break
         except subprocess.CalledProcessError:
             pass
-        if time.time() - t0 > 900:
+        if time.time() - t0 > 3600:  # about 650 s at 100m with the clock fixed at 1 GHz, about twice that at 50m
             raise RuntimeError("scaler never became ready")
         time.sleep(3)
     cfg["scaler_ready_after_s"] = time.time() - t0
@@ -180,7 +201,11 @@ def main():
     ap.add_argument("--start", default="1998-07-07 18:50")
     ap.add_argument("--minutes", type=int, default=100)
     ap.add_argument("--step", type=float, default=15.0)
-    ap.add_argument("--capacity", type=float, required=True, help="pod capacity C (req/s at 100%% of request)")
+    ap.add_argument("--capacity", required=True,
+                    help="pod capacity C (req/s at 100%% of request), or 'auto': measured before every run")
+    ap.add_argument("--deadline", type=float, help="scaler decision deadline in s (default: the control period)")
+    ap.add_argument("--on-miss", choices=["kill", "abandon"], default="kill")
+    ap.add_argument("--locked", action="store_true", help="refuse to run unless the CPU clock is fixed")
     ap.add_argument("--peak-pods", type=int, default=10)
     ap.add_argument("--runs", default="hpa,prophet@500m,prophet_lstm@500m,prophet_lstm@100m")
     ap.add_argument("--tag", default="")
@@ -190,15 +215,15 @@ def main():
     sc = data.SCENARIOS[a.scenario]
     fr = data.scenario_frame(a.scenario)
     fr = fr[fr.ds >= a.start].head(a.minutes).reset_index(drop=True)
-    target = 0.7 * a.capacity
-    scale = a.peak_pods * target / fr.y.max()  # live req/s per trace req/min
+    if a.locked and not clock_locked():
+        sys.exit("CPU clock is not fixed: see scripts/run_e4_review2.sh")
     base = f"{ROOT}/results/e4"
     os.makedirs(base, exist_ok=True)
     default = (a.start, a.minutes) == ("1998-07-07 18:50", 100)
     slice_name = f"slice_{a.scenario}.csv" if default else f"slice_{a.scenario}_{a.start[-5:].replace(':', '')}_{a.minutes}m.csv"
     slice_csv = f"{base}/{slice_name}"
     fr.to_csv(slice_csv, index=False)
-    n0 = max(1, math.ceil(fr.y.iloc[0] * scale / target))
+    n0 = max(1, math.ceil(fr.y.iloc[0] * a.peak_pods / fr.y.max()))
     for spec in a.runs.split(","):
         if spec == "hpa":
             pol = dict(kind="hpa", name="hpa")
@@ -209,11 +234,21 @@ def main():
             pol = dict(kind="keda", model=m, budget=b, fast=fast, name=f"{m}{'-fast' if fast else ''}-{b}")
         run = f"{a.scenario}-{pol['name']}{a.tag}"
         outdir = f"{base}/{run}"
+        if a.capacity == "auto" and os.path.exists(f"{outdir}/config.json"):  # finished earlier: resume after it
+            continue
         os.makedirs(outdir, exist_ok=True)
-        cfg = dict(trace=sc.trace, step=a.step, scale=scale, target_per_pod=target, capacity=a.capacity,
+        if a.capacity == "auto":
+            reset(1)
+            capacity = calibrate()
+        else:
+            capacity = float(a.capacity)
+        target = 0.7 * capacity
+        scale = a.peak_pods * target / fr.y.max()  # live req/s per trace req/min
+        cfg = dict(trace=sc.trace, step=a.step, scale=scale, target_per_pod=target, capacity=capacity,
                    outdir=outdir, policy=pol, scenario=a.scenario, start=a.start, minutes=a.minutes, n0=n0,
-                   seed=a.seed, slice=slice_name)
-        print(f"=== {run}: scale={scale:.6f} target/pod={target:.2f} rps n0={n0}", flush=True)
+                   seed=a.seed, slice=slice_name, deadline=a.deadline or a.step, on_miss=a.on_miss,
+                   clock_locked=clock_locked())
+        print(f"=== {run}: scale={scale:.6f} target/pod={target:.2f} rps C={capacity:.2f} n0={n0}", flush=True)
         reset(n0)
         install(pol, cfg)
         stop = threading.Event()

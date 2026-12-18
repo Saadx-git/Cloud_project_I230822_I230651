@@ -1,0 +1,413 @@
+done cold-prophet_lstm-c0.25-p15-r1
+done cold-prophet_lstm-c0.1-p15-r1
+done cold-prophet_lstm-c0.25-p15-r2
+done cold-prophet_lstm-c0.25-p15-r3
+done cold-prophet_lstm-c0.05-p15-r1
+done cold-prophet_lstm-c0.1-p15-r2
+done cold-prophet_lstm-c0.25-p15-r4
+done cold-prophet_lstm-c0.25-p15-r5
+done cold-prophet_lstm-c0.1-p15-r3
+done cold-prophet_lstm-c0.25-p15-r6
+done miss-abandon-c0.1-D2.65-P15
+done cold-prophet_lstm-c0.05-p15-r2
+done cold-prophet_lstm-c0.25-p15-r7
+done cold-prophet_lstm-c0.1-p15-r4
+done cold-prophet_lstm-c0.25-p15-r8
+done miss-abandon-c0.05-D5.0-P15
+done cold-prophet_lstm-c0.25-p15-r9
+done cold-prophet_lstm-c0.1-p15-r5
+done cold-prophet_lstm-c0.25-p15-r10
+done cold-prophet_lstm-c0.05-p15-r3
+done cold-prophet_lstm-c0.5-p15-r1
+done cold-prophet_lstm-c0.5-p15-r2
+done cold-prophet_lstm-c0.1-p15-r6
+done cold-prophet_lstm-c0.5-p15-r3
+done cold-prophet_lstm-c0.5-p15-r4
+done miss-kill-c0.1-D2.65-P15
+done cold-prophet_lstm-c0.5-p15-r5
+done cold-prophet_lstm-c0.1-p15-r7
+done cold-prophet_lstm-c0.05-p15-r4
+done cold-prophet_lstm-c0.5-p15-r6
+done cold-prophet_lstm-c0.5-p15-r7
+done cold-prophet_lstm-c0.1-p15-r8
+done cold-prophet_lstm-c0.5-p15-r8
+done cold-prophet_lstm-c0.5-p15-r9
+done miss-kill-c0.05-D5.0-P15
+done cold-prophet_lstm-c0.5-p15-r10
+done cold-prophet_lstm-c0.05-p15-r5
+done cold-prophet_lstm-c0.1-p15-r9
+done cold-prophet_lstm-c1.0-p15-r1
+done cold-prophet_lstm-c1.0-p15-r2
+done cold-prophet_lstm-c1.0-p15-r3
+done miss-abandon-c0.25-D0.95-P15
+done cold-prophet_lstm-c1.0-p15-r4
+done cold-prophet_lstm-c0.1-p15-r10
+done cold-prophet_lstm-c1.0-p15-r5
+done cold-persistence-c0.1-p15-r1
+done cold-prophet_lstm-c1.0-p15-r6
+done cold-prophet_lstm-c0.05-p15-r6
+done cold-persistence-c0.1-p15-r2
+done cold-prophet_lstm-c1.0-p15-r7
+done cold-persistence-c0.1-p15-r3
+done cold-prophet_lstm-c1.0-p15-r8
+done miss-abandon-c0.05-D5-P5
+done cold-prophet_lstm-c1.0-p15-r9
+done cold-persistence-c0.1-p15-r4
+done cold-prophet_lstm-c1.0-p15-r10
+done cold-persistence-c0.1-p15-r5
+done cold-persistence-c0.1-p15-r6
+done cold-persistence-c0.1-p15-r7
+done cold-prophet_lstm-c0.05-p15-r7
+done cold-persistence-c0.1-p15-r8
+done miss-kill-c0.25-D0.95-P15
+done cold-persistence-c0.1-p15-r9
+done cold-persistence-c0.1-p15-r10
+done cold-gbt-c0.1-p15-r1
+done miss-kill-c0.05-D5-P5
+done cold-gbt-c0.1-p15-r2
+done cold-prophet_lstm-c0.05-p15-r8
+done cold-gbt-c0.1-p15-r3
+done cold-gbt-c0.1-p15-r4
+done cold-gbt-c0.1-p15-r5
+done cold-prophet_lstm-c0.05-p15-r9
+done cold-gbt-c0.1-p15-r6
+done cold-gbt-c0.1-p15-r7
+done cold-gbt-c0.1-p15-r8
+done cold-gbt-c0.1-p15-r9
+done cold-prophet_lstm-c0.05-p15-r10
+done cold-gbt-c0.1-p15-r10
+done cold-prophet_lstm-c0.1-p60-r1
+{
+ "cold": {
+  "gbt-c0.1-p15": {
+   "runs": 10,
+   "cold_s": {
+    "median": 86.5043537444999,
+    "p95": 89.90323099335001,
+    "min": 83.30008017299951,
+    "max": 90.8020397069995
+   },
+   "rss_mb": {
+    "median": 180.30859375,
+    "p95": 181.6744140625,
+    "min": 178.56640625,
+    "max": 181.78515625
+   },
+   "decisions": 50,
+   "latency_s": {
+    "median": 0.003564107999409316,
+    "p95": 0.092986449050386,
+    "min": 0.0016851059990585782,
+    "max": 0.09354217200052517
+   },
+   "cpu_ms": {
+    "median": 3.4747494999995965,
+    "p95": 5.201462050000224,
+    "min": 1.6551039999992412,
+    "max": 6.571820000001338
+   }
+  },
+  "persistence-c0.1-p15": {
+   "runs": 10,
+   "cold_s": {
+    "median": 29.545612752000125,
+    "p95": 30.97109459765088,
+    "min": 23.19230846100072,
+    "max": 31.192009309999776
+   },
+   "rss_mb": {
+    "median": 89.8046875,
+    "p95": 90.1498046875,
+    "min": 89.4296875,
+    "max": 90.1796875
+   },
+   "decisions": 50,
+   "latency_s": {
+    "median": 0.00040278899996337714,
+    "p95": 0.0004985573505109642,
+    "min": 8.672799958731048e-05,
+    "max": 0.0006139440010883845
+   },
+   "cpu_ms": {
+    "median": 0.39602000000016346,
+    "p95": 0.4766613999998892,
+    "min": 0.08706099999988837,
+    "max": 0.6060820000000078
+   }
+  },
+  "prophet_lstm-c0.05-p15": {
+   "runs": 10,
+   "cold_s": {
+    "median": 511.00305329999946,
+    "p95": 556.1268657212988,
+    "min": 460.6008124610007,
+    "max": 566.7026237309982
+   },
+   "rss_mb": {
+    "median": 693.775390625,
+    "p95": 701.223046875,
+    "min": 692.484375,
+    "max": 703.01953125
+   },
+   "decisions": 50,
+   "latency_s": {
+    "median": 5.048672999500013,
+    "p95": 5.509575472200413,
+    "min": 3.699185547000525,
+    "max": 6.599484828000641
+   },
+   "cpu_ms": {
+    "median": 251.7570754999987,
+    "p95": 273.9725819999998,
+    "min": 183.39258800000025,
+    "max": 332.8003190000004
+   }
+  },
+  "prophet_lstm-c0.1-p15": {
+   "runs": 10,
+   "cold_s": {
+    "median": 252.04680981950014,
+    "p95": 270.6955596817006,
+    "min": 225.1968858399996,
+    "max": 275.1940467880004
+   },
+   "rss_mb": {
+    "median": 700.70703125,
+    "p95": 703.56328125,
+    "min": 693.5390625,
+    "max": 703.7109375
+   },
+   "decisions": 50,
+   "latency_s": {
+    "median": 2.398172764499577,
+    "p95": 2.698079427499624,
+    "min": 1.4978366950008422,
+    "max": 2.8976316039997982
+   },
+   "cpu_ms": {
+    "median": 241.78288399999914,
+    "p95": 273.13330909999837,
+    "min": 152.51370000000009,
+    "max": 292.5037009999976
+   }
+  },
+  "prophet_lstm-c0.1-p60": {
+   "runs": 1,
+   "cold_s": {
+    "median": 247.09199050000097,
+    "p95": 247.09199050000097,
+    "min": 247.09199050000097,
+    "max": 247.09199050000097
+   },
+   "rss_mb": {
+    "median": 702.83203125,
+    "p95": 702.83203125,
+    "min": 702.83203125,
+    "max": 702.83203125
+   },
+   "decisions": 30,
+   "latency_s": {
+    "median": 2.397002658499332,
+    "p95": 2.552493978449365,
+    "min": 1.9982263960009732,
+    "max": 2.695811606999996
+   },
+   "cpu_ms": {
+    "median": 244.41120300000028,
+    "p95": 262.53812415000226,
+    "min": 206.73793099999926,
+    "max": 269.51563900000156
+   }
+  },
+  "prophet_lstm-c0.25-p15": {
+   "runs": 10,
+   "cold_s": {
+    "median": 98.3973715770003,
+    "p95": 102.06570523150049,
+    "min": 81.00436620799972,
+    "max": 102.20607426700008
+   },
+   "rss_mb": {
+    "median": 696.88671875,
+    "p95": 705.0669921875,
+    "min": 692.58984375,
+    "max": 706.390625
+   },
+   "decisions": 50,
+   "latency_s": {
+    "median": 0.8996955550001076,
+    "p95": 1.0092927826503,
+    "min": 0.5909412450000673,
+    "max": 1.0803808820000995
+   },
+   "cpu_ms": {
+    "median": 235.14092200000113,
+    "p95": 267.9989825999984,
+    "min": 155.0435580000027,
+    "max": 282.5373549999988
+   }
+  },
+  "prophet_lstm-c0.5-p15": {
+   "runs": 10,
+   "cold_s": {
+    "median": 46.54986223700007,
+    "p95": 50.15142379394979,
+    "min": 43.94250287500017,
+    "max": 50.27523500699954
+   },
+   "rss_mb": {
+    "median": 700.1640625,
+    "p95": 701.8208984375,
+    "min": 692.890625,
+    "max": 702.4765625
+   },
+   "decisions": 50,
+   "latency_s": {
+    "median": 0.39919632000010097,
+    "p95": 0.5073477371999161,
+    "min": 0.21273666500019317,
+    "max": 0.5651762850002342
+   },
+   "cpu_ms": {
+    "median": 222.0258724999997,
+    "p95": 265.68923770000015,
+    "min": 148.44068400000054,
+    "max": 291.4460999999982
+   }
+  },
+  "prophet_lstm-c1.0-p15": {
+   "runs": 10,
+   "cold_s": {
+    "median": 14.087807114999123,
+    "p95": 14.492000756148808,
+    "min": 13.876268221999453,
+    "max": 14.656831432997933
+   },
+   "rss_mb": {
+    "median": 700.947265625,
+    "p95": 704.5533203125,
+    "min": 692.62109375,
+    "max": 704.98046875
+   },
+   "decisions": 50,
+   "latency_s": {
+    "median": 0.15518309799972485,
+    "p95": 0.17726033589997311,
+    "min": 0.11875103500005935,
+    "max": 0.22086608199970215
+   },
+   "cpu_ms": {
+    "median": 156.8480430000001,
+    "p95": 177.99445819999949,
+    "min": 121.22681499999999,
+    "max": 184.11876999999953
+   }
+  }
+ },
+ "miss": {
+  "abandon-c0.05-D5-P5": {
+   "n": 60,
+   "n_ok": 10,
+   "n_deadline": 49,
+   "n_busy": 1,
+   "n_cold_start": 0,
+   "fallback_pct": 83.33333333333334,
+   "longest_fallback_periods": 16,
+   "restarts": 0,
+   "cpu_util_of_limit_pct": 95.3685741391162,
+   "throttled_pct": 99.45111492281303,
+   "max_call_s": 5.3987402399998246
+  },
+  "abandon-c0.05-D5.0-P15": {
+   "n": 60,
+   "n_ok": 16,
+   "n_deadline": 44,
+   "n_busy": 0,
+   "n_cold_start": 0,
+   "fallback_pct": 73.33333333333334,
+   "longest_fallback_periods": 17,
+   "restarts": 0,
+   "cpu_util_of_limit_pct": 36.05684499915177,
+   "throttled_pct": 96.38266068759343,
+   "max_call_s": 5.099674493999373
+  },
+  "abandon-c0.1-D2.65-P15": {
+   "n": 60,
+   "n_ok": 43,
+   "n_deadline": 17,
+   "n_busy": 0,
+   "n_cold_start": 0,
+   "fallback_pct": 28.333333333333332,
+   "longest_fallback_periods": 3,
+   "restarts": 0,
+   "cpu_util_of_limit_pct": 17.306370478685977,
+   "throttled_pct": 92.47572815533981,
+   "max_call_s": 2.6540822030001436
+  },
+  "abandon-c0.25-D0.95-P15": {
+   "n": 60,
+   "n_ok": 37,
+   "n_deadline": 23,
+   "n_busy": 0,
+   "n_cold_start": 0,
+   "fallback_pct": 38.33333333333333,
+   "longest_fallback_periods": 5,
+   "restarts": 0,
+   "cpu_util_of_limit_pct": 6.324595916288609,
+   "throttled_pct": 81.7629179331307,
+   "max_call_s": 0.9946793620001699
+  },
+  "kill-c0.05-D5-P5": {
+   "n": 60,
+   "n_ok": 0,
+   "n_deadline": 1,
+   "n_busy": 0,
+   "n_cold_start": 59,
+   "fallback_pct": 100.0,
+   "longest_fallback_periods": 60,
+   "restarts": 0,
+   "cpu_util_of_limit_pct": 99.94553280606817,
+   "throttled_pct": 100.0,
+   "max_call_s": 6.497767871000178
+  },
+  "kill-c0.05-D5.0-P15": {
+   "n": 60,
+   "n_ok": 0,
+   "n_deadline": 2,
+   "n_busy": 0,
+   "n_cold_start": 58,
+   "fallback_pct": 100.0,
+   "longest_fallback_periods": 60,
+   "restarts": 1,
+   "cpu_util_of_limit_pct": 99.89290726875993,
+   "throttled_pct": 100.0,
+   "max_call_s": 6.69950407899978
+  },
+  "kill-c0.1-D2.65-P15": {
+   "n": 60,
+   "n_ok": 1,
+   "n_deadline": 4,
+   "n_busy": 0,
+   "n_cold_start": 55,
+   "fallback_pct": 98.33333333333333,
+   "longest_fallback_periods": 35,
+   "restarts": 3,
+   "cpu_util_of_limit_pct": 96.80891676487566,
+   "throttled_pct": 99.93116898015373,
+   "max_call_s": 3.2995947069994145
+  },
+  "kill-c0.25-D0.95-P15": {
+   "n": 60,
+   "n_ok": 11,
+   "n_deadline": 8,
+   "n_busy": 0,
+   "n_cold_start": 41,
+   "fallback_pct": 81.66666666666667,
+   "longest_fallback_periods": 30,
+   "restarts": 7,
+   "cpu_util_of_limit_pct": 80.78571740563461,
+   "throttled_pct": 99.53392734749829,
+   "max_call_s": 1.1791638689992396
+  }
+ }
+}

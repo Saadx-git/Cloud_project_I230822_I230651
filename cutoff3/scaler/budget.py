@@ -5,7 +5,9 @@ The parent sends one request per control period and waits at most `deadline_s`.
   * too late -> the persistence fallback y(t) is used and, with on_miss="kill",
                 the worker is SIGKILLed and re-spawned (it may be stuck or
                 starved by CFS throttling); with on_miss="abandon" the late
-                answer is simply discarded when it eventually arrives.
+                answer is simply discarded when it eventually arrives.  At most one
+                request is outstanding: a new one is sent only after the worker has
+                answered the previous one, so a slow worker cannot build up a backlog.
 The worker reports the CPU time it consumed (time.process_time, all threads)
 for every forecast, plus its cold-start (import + model load) cost.
 
@@ -89,7 +91,7 @@ class BudgetedForecaster:
         self.proc = self.ctx.Process(target=_worker, args=(child, self.name, self.trace, self.fast), daemon=True)
         self.t_spawn = time.perf_counter()
         self.proc.start()
-        self.conn, self.ready = parent, False
+        self.conn, self.ready, self.busy = parent, False, False
 
     def _poll_ready(self, timeout=0.0):
         """Consume the worker's 'ready' message if it has arrived."""
@@ -119,12 +121,22 @@ class BudgetedForecaster:
             if not self._poll_ready(deadline_s):
                 return dict(forecast=fallback, late=True, fallback=True, reason="cold_start",
                             wall_ms=1000 * (time.perf_counter() - t0), cpu_ms=None)
-        # drain answers abandoned in earlier periods
-        while self.conn.poll(0):
-            self.conn.recv()
+        if self.busy:  # answer abandoned in an earlier period: discard it before asking again
+            if not self.conn.poll(max(0.0, deadline_s - (time.perf_counter() - t0))):
+                return dict(forecast=fallback, late=True, fallback=True, reason="busy",
+                            wall_ms=1000 * (time.perf_counter() - t0), cpu_ms=None)
+            try:
+                self.conn.recv()
+            except EOFError:  # worker died while it was late
+                self.kill()
+                self._spawn()
+                return dict(forecast=fallback, late=True, fallback=True, reason="worker_died",
+                            wall_ms=1000 * (time.perf_counter() - t0), cpu_ms=None)
+            self.busy = False
         self.rid += 1
         rid = self.rid
         self.conn.send((rid, [str(d) for d in ds_hist], list(map(float, y_hist))))
+        self.busy = True
         remaining = deadline_s - (time.perf_counter() - t0)
         while remaining > 0 and self.conn.poll(remaining):
             try:
@@ -132,6 +144,7 @@ class BudgetedForecaster:
             except EOFError:
                 break  # worker died: treated as a miss below
             if got == rid:
+                self.busy = False
                 ok = info["error"] is None and info["forecast"] == info["forecast"]
                 info.update(late=False, fallback=not ok, reason=None if ok else "error",
                             forecast=info["forecast"] if ok else fallback,

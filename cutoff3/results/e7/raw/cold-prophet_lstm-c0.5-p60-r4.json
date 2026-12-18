@@ -1,0 +1,42 @@
+{
+ "model": "prophet_lstm",
+ "trace": "fifa",
+ "fast": false,
+ "scenario": "bursty",
+ "n": 5,
+ "interval_s": 60.0,
+ "cpu_limit_cores": 0.5,
+ "cold_start": {
+  "load_wall_ms": 30159.09059898695,
+  "load_cpu_ms": 15058.704681,
+  "first_call_wall_ms": 891.856314992765,
+  "first_call_cpu_ms": 444.123277000001,
+  "rss_mb": 692.296875
+ },
+ "decisions": {
+  "wall_ms": [
+   297.45381900283974,
+   196.19721299386583,
+   192.5276880065212,
+   203.8482059870148,
+   205.04264198825695
+  ],
+  "cpu_ms": [
+   145.38888400000081,
+   136.6402690000008,
+   134.1529130000012,
+   144.5320989999992,
+   145.5288899999978
+  ],
+  "rss_mb_after": 692.75390625,
+  "peak_rss_mb": 692.421875
+ },
+ "cgroup": {
+  "usage_ms": 707.775,
+  "throttled_ms": 399.028,
+  "nr_periods": 21,
+  "nr_throttled": 11,
+  "memory_current_mb": 345.16796875
+ },
+ "peak_rss_mb": 692.421875
+}

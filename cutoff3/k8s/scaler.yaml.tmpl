@@ -19,7 +19,7 @@ spec:
         - {name: FAST, value: "${FAST}"}
         - {name: CONTROL_PERIOD_S, value: "${PERIOD}"}
         - {name: DEADLINE_S, value: "${DEADLINE}"}
-        - {name: ON_MISS, value: "kill"}
+        - {name: ON_MISS, value: "${ON_MISS}"}
         - {name: LOAD_SCALE, value: "${LOAD_SCALE}"}
         - {name: TARGET_PER_POD, value: "${TARGET_PER_POD}"}
         - {name: QUERY, value: "sum(rate(app_requests_total[${PERIOD}s]))"}

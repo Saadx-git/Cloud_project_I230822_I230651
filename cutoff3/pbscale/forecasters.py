@@ -121,6 +121,20 @@ class AutoRegressive(Forecaster):
         return out
 
 
+class BoostedTrees(Forecaster):
+    """Compact learned model: gradient-boosted trees on the last p minutes, scaled by their mean
+    (trained by experiments/e7_second_review.py)."""
+    name = "gbt"
+
+    def __init__(self, model, p=10):
+        self.model, self.p, self.min_history = model, p, p
+
+    def predict_next(self, ds_hist, y_hist):
+        x = np.asarray(y_hist[-self.p:], float)
+        m = x.mean() + 1.0
+        return float(self.model.predict((x / m).reshape(1, -1))[0] * m)
+
+
 # --------------------------------------------------------------------------- Prophet family
 def _prophet_quiet():
     import logging
@@ -274,6 +288,9 @@ def build(name: str, trace: str, fast: bool = False) -> Forecaster:
     if name == "ar10":
         with open(os.path.join(MODEL_DIR, f"{trace}-ar10.pkl"), "rb") as f:
             return pickle.load(f)
+    if name == "gbt":
+        with open(os.path.join(MODEL_DIR, f"{trace}-gbt_h1.pkl"), "rb") as f:
+            return BoostedTrees(pickle.load(f))
     if name == "prophet":
         return ProphetOnly(trace, fast).load(os.path.join(MODEL_DIR, f"{trace}-prophet_lstm-prophet.json"))
     if name == "prophet_lstm":

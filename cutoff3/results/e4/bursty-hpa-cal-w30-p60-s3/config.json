@@ -1,0 +1,22 @@
+{
+ "trace": "fifa",
+ "step": 60.0,
+ "scale": 0.00023343529128993715,
+ "target_per_pod": 2.091253400550031,
+ "capacity": 2.987504857928616,
+ "outdir": "/home/aliramish/D/University/7th Semester/Cloud Computing/CC_Res_Proj/repo/cutoff3/results/e4/bursty-hpa-cal-w30-p60-s3",
+ "policy": {
+  "kind": "hpa",
+  "name": "hpa"
+ },
+ "scenario": "bursty",
+ "start": "1998-07-07 18:50",
+ "minutes": 30,
+ "n0": 4,
+ "seed": 3,
+ "slice": "slice_bursty_1850_30m.csv",
+ "deadline": 60.0,
+ "on_miss": "kill",
+ "clock_locked": true,
+ "t0": 1797557038.171093
+}

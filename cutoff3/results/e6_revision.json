@@ -2209,18 +2209,18 @@
    "persistence": {
     "live_ThU_mean": 0.7760868583690654,
     "live_ThU_sd": 0.01761541636313386,
-    "sim_E3_ThU": 0.19514542782720895,
+    "sim_E3_ThU": 3.2896365421209,
     "sim_calibrated_ThU": 1.2598476788520716,
-    "rmse_pods_E3": 0.3317983174411681,
+    "rmse_pods_E3": 0.7244009871082843,
     "rmse_pods_calibrated": 0.21248216170758202,
     "rmse_pods_between_live_seeds": 0.38253760835543277
    },
    "prophet_lstm": {
     "live_ThU_mean": 0.9317439039257662,
     "live_ThU_sd": 0.4528190479383017,
-    "sim_E3_ThU": 0.06833412306234356,
+    "sim_E3_ThU": 1.7448670931353802,
     "sim_calibrated_ThU": 0.9821432158516439,
-    "rmse_pods_E3": 0.5600121250891926,
+    "rmse_pods_E3": 0.7032086952930847,
     "rmse_pods_calibrated": 0.1623516801682804,
     "rmse_pods_between_live_seeds": 0.36534049301318383
    }

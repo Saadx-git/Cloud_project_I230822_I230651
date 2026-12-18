@@ -1,0 +1,36 @@
+{
+ "trace": "fifa",
+ "step": 60.0,
+ "scale": 0.00023736244272151106,
+ "target_per_pod": 2.126435179364929,
+ "capacity": 3.037764541949899,
+ "outdir": "/home/aliramish/D/University/7th Semester/Cloud Computing/CC_Res_Proj/repo/cutoff3/results/e4/bursty-persistence-100m-cal-w30-p60-s4",
+ "policy": {
+  "kind": "keda",
+  "model": "persistence",
+  "budget": "100m",
+  "fast": 0,
+  "name": "persistence-100m"
+ },
+ "scenario": "bursty",
+ "start": "1998-07-07 18:50",
+ "minutes": 30,
+ "n0": 4,
+ "seed": 4,
+ "slice": "slice_bursty_1850_30m.csv",
+ "deadline": 60.0,
+ "on_miss": "kill",
+ "clock_locked": true,
+ "scaler_ready_after_s": 143.7218210697174,
+ "scaler_container_started_at": "2026-12-18T03:48:42Z",
+ "scaler_worker_cold_starts": [
+  {
+   "load_wall_ms": 102102.7510099957,
+   "load_cpu_ms": 4058.4005910000005,
+   "rss_mb": 92.93359375,
+   "spawn_to_ready_ms": 114284.30535299412
+  }
+ ],
+ "hpa_metrics": "External",
+ "t0": 1797565888.923154
+}

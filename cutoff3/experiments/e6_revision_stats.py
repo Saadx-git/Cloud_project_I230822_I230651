@@ -264,7 +264,7 @@ def fidelity():
                per_scaler={})
     fig, axes = plt.subplots(1, 3, figsize=(7.16, 2.3), sharey=True)
     for ax, k in zip(axes, ["hpa", "persistence", "prophet_lstm"]):
-        r0, t0 = sim(k, 0, 0, tol=False)  # pre-revision simulator, noise-free trace signal
+        r0, t0 = sim(k, 0, 0)  # nominal capacity, noise-free trace signal, offline forecasts: nothing taken from E4
         lm = lv[k]["ready"].mean(0)
         if k == "hpa":  # CPU signal not logged live: calibrated capacity ratio, compared with the seed mean
             r1, t1 = sim(k, lag_b, st_b, kb)
@@ -283,7 +283,7 @@ def fidelity():
         ax.plot(x, np.ceil(y / (0.7 * cfg["capacity"])), color="#bdbcb8", lw=1.0, label="needed")
         for a in lv[k]["ready"]:
             ax.plot(x, a, color=COL[k], lw=0.7, alpha=0.45)
-        ax.plot(x, r0, color="#0b0b0b", lw=0.9, ls=":", label="sim, no tolerance (v1)")
+        ax.plot(x, r0, color="#0b0b0b", lw=0.9, ls=":", label="sim, nominal C")
         ax.plot(x, r1, color="#0b0b0b", lw=0.9, ls="--", label="sim, calibrated / replayed")
         ax.set_title(f"{LAB[k].replace('--', '-')}: live (3 seeds) vs sim", fontsize=8.5)
         ax.set_xlabel("trace minute")
@@ -382,7 +382,7 @@ def tables(st):
     open(f"{TAB}/e6_boot_robust.tex", "w").write("\n".join(L) + "\n")
     # fidelity
     L = [r"\begin{tabular}{@{}lrrrrrr@{}}\toprule",
-         r"Scaler & live $\Theta_U$ & sim $\Theta_U$ (v1) & sim $\Theta_U$ (cal.) & RMSE$_{pods}$ (v1) & RMSE$_{pods}$ (cal.) & RMSE$_{pods}$ seed-to-seed \\ \midrule"]
+         r"Scaler & live $\Theta_U$ & sim $\Theta_U$ (nom.) & sim $\Theta_U$ (cal.) & RMSE$_{pods}$ (nom.) & RMSE$_{pods}$ (cal.) & RMSE$_{pods}$ seed-to-seed \\ \midrule"]
     for k, r in st["fidelity"]["per_scaler"].items():
         L.append(f"{LAB[k]} & {r['live_ThU_mean']:.2f} $\\pm$ {r['live_ThU_sd']:.2f} & {r['sim_E3_ThU']:.2f} & "
                  f"{r['sim_calibrated_ThU']:.2f} & {r['rmse_pods_E3']:.2f} & {r['rmse_pods_calibrated']:.2f} & "

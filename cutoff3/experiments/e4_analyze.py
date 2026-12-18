@@ -110,7 +110,8 @@ def analyze(d):
 
 
 if __name__ == "__main__":
-    runs = [analyze(d) for d in sorted(glob.glob(f"{ROOT}/results/e4/*/")) if os.path.exists(f"{d}/config.json")]
+    runs = [analyze(d) for d in sorted(glob.glob(f"{ROOT}/results/e4/*/")) if os.path.exists(f"{d}/config.json")
+            and "-cal-" not in d]  # fixed-clock runs are a separate experiment: e7_second_review.py calibrated
     json.dump(runs, open(f"{ROOT}/results/e4_live.json", "w"), indent=1)
     for r in runs:
         m = r["metrics"]

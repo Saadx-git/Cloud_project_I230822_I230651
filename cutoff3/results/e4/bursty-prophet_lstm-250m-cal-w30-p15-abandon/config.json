@@ -1,0 +1,36 @@
+{
+ "trace": "fifa",
+ "step": 15.0,
+ "scale": 0.00023596751077637872,
+ "target_per_pod": 2.1139385420412666,
+ "capacity": 3.0199122029160956,
+ "outdir": "/home/aliramish/D/University/7th Semester/Cloud Computing/CC_Res_Proj/repo/cutoff3/results/e4/bursty-prophet_lstm-250m-cal-w30-p15-abandon",
+ "policy": {
+  "kind": "keda",
+  "model": "prophet_lstm",
+  "budget": "250m",
+  "fast": 0,
+  "name": "prophet_lstm-250m"
+ },
+ "scenario": "bursty",
+ "start": "1998-07-07 18:50",
+ "minutes": 30,
+ "n0": 4,
+ "seed": 1,
+ "slice": "slice_bursty_1850_30m.csv",
+ "deadline": 1.36,
+ "on_miss": "abandon",
+ "clock_locked": true,
+ "scaler_ready_after_s": 216.11251401901245,
+ "scaler_container_started_at": "2026-12-18T12:34:49Z",
+ "scaler_worker_cold_starts": [
+  {
+   "load_wall_ms": 196901.74995899724,
+   "load_cpu_ms": 37595.998147000006,
+   "rss_mb": 683.9375,
+   "spawn_to_ready_ms": 201324.16611901135
+  }
+ ],
+ "hpa_metrics": "External",
+ "t0": 1797597524.717742
+}

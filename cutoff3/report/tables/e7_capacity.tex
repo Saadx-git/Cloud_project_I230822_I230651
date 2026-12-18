@@ -1,0 +1,10 @@
+\begin{tabular}{@{}llrrrrrrr@{}}\toprule
+& & Clock & Pod cap. & \multicolumn{2}{c}{$\Theta_U$ (\%)} & \multicolumn{2}{c}{$\Theta_O$ (\%)} & SLO \\ \cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Scaler & Replay & (GHz) & (req/s) & nom. & meas. & nom. & meas. & viol. (\%) \\ \midrule
+HPA & 4$\times$ & 1.85 & 5.95 & 20.7 & 0.6 & 3.8 & 24.1 & 0.46 \\
+ & real time & 1.18 & 3.62 & 1.0 & 1.4 & 49.9 & 36.2 & 2.98 \\
+Persistence & 4$\times$ & 1.86 & 5.89 & 1.8 & 0.0 & 6.3 & 53.8 & 0.05 \\
+ & real time & 1.88 & 5.64 & 4.1 & 0.0 & 4.9 & 42.1 & 0.15 \\
+Prophet--LSTM & 4$\times$ & 1.89 & 5.68 & 2.2 & 0.0 & 6.5 & 48.1 & 0.04 \\
+ & real time & 1.90 & 5.75 & 3.1 & 0.0 & 4.4 & 45.8 & 0.10 \\
+\bottomrule\end{tabular}

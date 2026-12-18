@@ -1,0 +1,22 @@
+{
+ "trace": "nasa",
+ "step": 15.0,
+ "scale": 0.34086821431938374,
+ "target_per_pod": 2.113382928780179,
+ "capacity": 3.0191184696859703,
+ "outdir": "/home/aliramish/D/University/7th Semester/Cloud Computing/CC_Res_Proj/repo/cutoff3/results/e4/diurnal-hpa-cal-w30-p15-s1",
+ "policy": {
+  "kind": "hpa",
+  "name": "hpa"
+ },
+ "scenario": "diurnal",
+ "start": "1995-08-22 08:00",
+ "minutes": 30,
+ "n0": 8,
+ "seed": 1,
+ "slice": "slice_diurnal_0800_30m.csv",
+ "deadline": 15.0,
+ "on_miss": "kill",
+ "clock_locked": true,
+ "t0": 1797538210.6884363
+}
