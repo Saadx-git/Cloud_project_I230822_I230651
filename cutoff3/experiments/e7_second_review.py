@@ -14,8 +14,10 @@
   calibrated : the runs with a fixed clock and a capacity measured before each run; paired differences (T1) and the
             end-to-end simulator check on WorldCup98 and NASA (T8)
   tost    : two one-sided equivalence tests for the live (E4) and simulated (E3) comparisons (T2)
+  delay   : round-2 review C3: replays the forecasts published in the fixed-clock 4x runs with a one-sync actuation delay
+  tables  : also writes the compact E3 and horizon tables (report/tables/e7_sim_compact.tex, e7_horizon_compact.tex)
 
-Usage: python experiments/e7_second_review.py [horizon] [refit] [live] [calibrated] [realtime] [misspolicy] [tost] | tables   -> results/e7_<part>.json
+Usage: python experiments/e7_second_review.py [horizon] [refit] [live] [calibrated] [realtime] [misspolicy] [tost] [delay] | tables   -> results/e7_<part>.json
 """
 import json
 import os
@@ -489,6 +491,54 @@ def calibrated(tag="p15-s*", paired=True):
 
 
 # ------------------------------------------------------------------ LaTeX tables
+def compact_tables():
+    """Two compact tables for the shortened manuscript (supervisor: at most 7-8 tables). Bold: significantly better
+    than persistence after Holm correction (the improvements)."""
+    tab = f"{ROOT}/report/tables"
+    # E3 + bootstrap (10,000 resamples, block 30, Holm over 28 comparisons) in one table
+    e3, bt = json.load(open(f"{RES}/e3_scaling.json"))["results"], json.load(open(f"{RES}/e6_revision.json"))["boot"]
+    b = {(x["scenario"], x["scaler"]): x["B30"] for x in bt if x["ref"] == "persistence"}
+    lab = dict(persistence="HPA $\\equiv$ persistence", ar10="AR(10)", prophet="Prophet (B2)", prophet_lstm="Hybrid (causal)",
+               prophet_lstm_LEAKY="Hybrid (leaky)", oracle="Oracle")
+    L = [r"\begin{tabular}{@{}llrrrrr@{}}\toprule",
+         r"Scenario & Scaler & $\Theta_U$ & $\Theta_O$ & Pods & $\Delta\Theta_U$ vs.\ pers.\ [95\,\% CI] & $p_{\text{Holm}}$ \\ \midrule"]
+    for i, sc in enumerate(("steady", "diurnal", "ramp", "bursty")):
+        runs = e3[sc]["runs"]
+        assert runs["hpa|startup=0"]["Theta_U"] == runs["persistence|startup=0"]["Theta_U"], sc  # Proposition 1
+        for k in lab:
+            m, v = runs[f"{k}|startup=0"], b.get((sc, k))
+            good = v is not None and v["diff"] < 0 and v["p_holm"] < 0.05
+            bf = (lambda s: r"{\bfseries\boldmath " + s + "}") if good else (lambda s: s)  # noqa: E731
+            d = ("---" if v is None else bf(f"${v['diff']:+.2f}$ [${v['lo']:+.2f}$, ${v['hi']:+.2f}$]"))
+            L.append(f"{sc if k == 'persistence' else ''} & {lab[k]} & {bf(format(m['Theta_U'], '.2f'))} & {m['Theta_O']:.1f} & "
+                     f"{m['mean_pods']:.2f} & {d} & {'---' if v is None else format(v['p_holm'], '.3f')} \\\\")
+        L.append(r"\midrule" if i < 3 else r"\bottomrule\end{tabular}")
+    open(f"{tab}/e7_sim_compact.tex", "w").write("\n".join(L) + "\n")
+
+    # horizons: Delta Theta_U vs persistence, start-up h-1, Holm over the 96 comparisons of dU (as e7_horizon_scaling)
+    sc = json.load(open(f"{RES}/e7_horizon.json"))["scaling"]
+    ks = [k for k in ORDER if k != "persistence"]
+    cells = [(s, h, k) for s in sc for h in "135" for k in ks]
+    star = dict(zip(cells, holm([sc[s][h][k]["dU"]["p"] for s, h, k in cells]) < 0.05))
+    S = ("steady", "diurnal", "ramp", "bursty")
+    L = [r"\begin{tabular}{@{}l*{4}{rrr}@{}}\toprule",
+         "& " + " & ".join(rf"\multicolumn{{3}}{{c}}{{\texttt{{{s}}}}}" for s in S) + r" \\ "
+         + "".join(rf"\cmidrule(lr){{{2 + 3 * i}-{4 + 3 * i}}}" for i in range(4)),
+         "Forecaster" + " & $h{=}1$ & $h{=}3$ & $h{=}5$" * 4 + r" \\ \midrule",
+         r"Persistence ($\Theta_U$, \%)" + "".join(f" & {sc[s][h]['persistence']['Theta_U']:.2f}" for s in S for h in "135")
+         + r" \\ \midrule"]
+    for k in ("seasonal_naive", "ets", "ar10_direct", "gbt", "hybrid_released", "hybrid_tuned", "oracle"):
+        c = []
+        for s in S:
+            for h in "135":
+                v = sc[s][h][k]["dU"]["diff"]
+                sig = k != "oracle" and star[(s, h, k)]
+                x = f"${v:+.2f}$"
+                c.append((r"{\bfseries\boldmath " + x + "}" if v < 0 else x) + "$^{*}$" if sig else x)
+        L.append(f"{LAB[k]} & " + " & ".join(c) + r" \\")
+    open(f"{tab}/e7_horizon_compact.tex", "w").write("\n".join(L + [r"\bottomrule\end{tabular}"]) + "\n")
+
+
 LAB = dict(hpa="HPA", oracle="Oracle", persistence="Persistence", moving_avg5="Moving average (5)",
            seasonal_naive="Seasonal naive (1 day)", ets="ETS (damped trend)", ar10_direct="AR(10) direct", gbt="Boosted trees",
            prophet="Prophet", hybrid_released="Hybrid, released", hybrid_tuned="Hybrid, tuned")
@@ -588,11 +638,41 @@ def tables():
     open(f"{tab}/e7_refit.tex", "w").write("\n".join(L + [r"\bottomrule\end{tabular}"]) + "\n")
 
 
+def delay(n_mc=1000):
+    """Second review C3: does a one-sync actuation delay alone reproduce the hybrid's +1.15 pp at 4x?
+    Replays the forecasts that persistence published live (fixed clock, 4x, seeds 1-3) in the simulator and lets a
+    share q of the periods act on the previous period's value, which is what KEDA's HPA reads until a slow forecast
+    is published.  q = 8/12, the share of the hybrid's scale-ups that came one sync late in these runs."""
+    from e4_analyze import analyze
+    from pbscale.metrics import provisioning
+    out, rng = {}, np.random.default_rng(0)
+    for seed in (1, 2, 3):
+        row = {}
+        for kind in ("persistence-100m", "prophet_lstm-100m"):
+            d = f"{RES}/e4/bursty-{kind}-cal-w30-p15-s{seed}/"
+            r, cfg = analyze(d), json.load(open(f"{d}/config.json"))
+            y, p = np.array(r["series"]["demand_rps"]), np.array(r["series"]["forecast_rps"], float)
+            pol = Policy(capacity=cfg["capacity"], max_pods=20)
+
+            def u(mask):  # mask[t]: the decision for period t still uses the value published for t-1
+                f = np.where(mask, np.r_[p[:1], p[:-1]], p)
+                return provisioning(y, simulate(y, pol, "predictive", forecast=f, init_pods=cfg["n0"])["ready"]
+                                    * cfg["target_per_pod"])["Theta_U"]
+            row[kind] = dict(live=r["metrics"]["Theta_U"], q0=u(np.zeros(len(p), bool)), q1=u(np.ones(len(p), bool)),
+                             q_8_12=float(np.mean([u(rng.random(len(p)) < 8 / 12) for _ in range(n_mc)])))
+        out[f"s{seed}"] = row
+        print(seed, json.dumps(row))
+    k = ("persistence-100m", "prophet_lstm-100m")
+    out["mean"] = {f"{a}|{m}": float(np.mean([out[f"s{s}"][a][m] for s in (1, 2, 3)])) for a in k for m in ("live", "q0", "q1", "q_8_12")}
+    print(json.dumps(out["mean"], indent=1))
+    return out
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["tables"]:
-        sys.exit(tables())
+        sys.exit(tables() or compact_tables())
     for part in sys.argv[1:] or ["tost", "live", "calibrated", "horizon", "refit"]:
         r = {"horizon": horizon, "refit": refit, "live": live, "tost": tost, "calibrated": calibrated, "realtime": lambda: calibrated("p60-s*"),
-             "misspolicy": lambda: {t: calibrated(f"p15-{t}", False)["runs"] for t in ("abandon", "kill")}}[part]()
+             "misspolicy": lambda: {t: calibrated(f"p15-{t}", False)["runs"] for t in ("abandon", "kill")}, "delay": delay}[part]()
         json.dump(r, open(f"{RES}/e7_{part}.json", "w"), indent=1, default=str)
         print("DONE", part, flush=True)

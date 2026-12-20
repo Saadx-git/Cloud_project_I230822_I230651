@@ -56,16 +56,24 @@ i230651@isb.nu.edu.pk}
 \textit{FAST-NUCES}, Islamabad, Pakistan}}
 \maketitle
 
+
 \begin{abstract}
-Predictive autoscalers forecast a service's request rate and provision pods before demand arrives. Hybrid
-forecasters such as Prophet--LSTM report large accuracy gains, but they are evaluated offline, never inside the
-controller that must run them, and rarely against a last-value forecast. We ask whether a Prophet--LSTM forecaster
-can run within a Kubernetes controller's CPU budget, produce timely and causally valid forecasts, and improve
-scaling over the reactive Horizontal Pod Autoscaler (HPA) and over persistence. We built a budget-aware KEDA
-external scaler with a deadline and a persistence fallback, a trace-driven simulator validated against a live
-kind/Prometheus testbed, and one replica policy shared by every autoscaler, and evaluated them for one CPU-bound service on the NASA-HTTP and WorldCup98 traces. First, the published evaluation is non-causal and understates the hybrid's RMSE by
-40--43\,\%; under a causal protocol the hybrid is significantly less accurate than AR(10) on both traces.
-Second, inference fits every CPU budget down to 25m (2.9\,s p95 latency at 100m), but the binding costs are cold start (median 252\,s at 100m), about 0.7\,GB of memory, and re-fitting, which the hybrid needs because it degrades steadily on WorldCup98. Third, under a shared policy an idealised CPU-based HPA is itself a persistence forecaster, so persistence is the control that isolates the value of forecasting. For one-minute-ahead scaling on WorldCup98 the hybrid does not beat it, and on a live cluster with a fixed CPU clock it under-provisions by 1.2\,pp more when the control period is compressed to 15\,s, because its forecast arrives seconds after the period starts, but is equivalent to persistence within 1\,pp in real time (five seeds); with pod start-up of several minutes AR(10) and exponential smoothing capture the small gains on WorldCup98, and the hybrid pays off only on smooth NASA weekend load. The large live gap between the HPA and request-rate scaling came from a calibration error and a drifting CPU cost per request, not from forecasting: with a fixed clock and a capacity measured before every run it falls from about 20 to 2\,pp and is no longer significant. In real time the HPA, which reads CPU every 15\,s while the request-rate scalers act once a minute, under-provisions least (0.3 vs.\ 2.8--3.2\,\%) for 10\,\% more pod-minutes. All code, trained models, raw results and scripts needed to reproduce every result in this paper are publicly available at \url{https://github.com/Saadx-git/Cloud_project_I230822_I230651}.
+Hybrid forecasters such as
+Prophet--LSTM report large accuracy gains, but they are evaluated offline, outside the controller that must run them, and
+rarely against a last-value forecast. We ask whether a Prophet--LSTM forecaster can run within a Kubernetes controller's CPU
+budget, produce timely and causally valid forecasts, and scale better than the Horizontal Pod Autoscaler (HPA) and
+persistence. We built a budget-aware KEDA external scaler with a deadline and a persistence fallback, a trace-driven
+simulator checked against a live kind cluster, and one replica policy shared by all autoscalers, and evaluated them on the
+NASA-HTTP and WorldCup98 traces. First, the published evaluation is non-causal and understates the hybrid's RMSE by
+40--43\,\%; causally, AR(10) is significantly more accurate on both traces. Second, inference fits every budget down to 25m,
+but cold start (252\,s at 100m), 0.7\,GB of memory and re-fitting are binding. Third, under a shared policy an idealised
+CPU-based HPA is a persistence forecaster, so persistence isolates the value of forecasting. The hybrid does not beat it on
+WorldCup98: live, with a fixed clock, it is equivalent within 1\,pp in real time (five seeds) and 1.2\,pp worse with a
+compressed 15\,s period, a penalty that a one-synchronisation actuation delay reproduces in simulation. With slow pod start-up,
+AR(10) and exponential smoothing capture the small gains; the hybrid helps only on smooth NASA weekend load, in simulation
+only. The large live HPA gap came from a drifting CPU cost per request and disappears when capacity is measured. In real time
+the HPA under-provisions least because it acts four times per minute, an effect of faster actuation rather than of the CPU
+signal. Code and data are public.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -101,27 +109,25 @@ return a decision every control period, and that must start, restart and re-trai
 the base paper nor, to our knowledge, the related work measures the forecaster inside such a budget. The third concerns the
 baseline. Predictive scalers are usually compared with the CPU-based HPA, so a reported gain can come from scaling on
 the request rate rather than from forecasting.
-
-\textbf{Research questions.} This paper therefore asks:
+This paper therefore asks:
 \begin{quote}\itshape
 Primary RQ: Can a Prophet--LSTM hybrid forecaster run within a Kubernetes controller's CPU budget, produce timely
 and causally valid forecasts, and improve scaling decisions compared with the reactive HPA and with lightweight
 forecasters?
 \end{quote}
 We decompose it into three sub-questions:
-\begin{itemize}
-\item \textbf{RQ1 (validity).} How much does the non-causal evaluation of the base paper inflate forecast accuracy
+\textit{RQ1 (validity).} How much does the non-causal evaluation of the base paper inflate forecast accuracy
       and scaling quality, and how does the hybrid rank against simple forecasters under a causal protocol?
-\item \textbf{RQ2 (cost and timeliness).} What does the hybrid cost inside a CPU-limited controller (CPU per
+\textit{RQ2 (cost and timeliness).} What does the hybrid cost inside a CPU-limited controller (CPU per
       decision, latency, cold start, memory, re-fitting), and at which budget and deadline do forecasts become
       late?
-\item \textbf{RQ3 (benefit).} Under one shared replica policy, does the hybrid reduce under-provisioning and SLO
+\textit{RQ3 (benefit).} Under one shared replica policy, does the hybrid reduce under-provisioning and SLO
       violations compared with the HPA, and compared with a persistence forecaster, and at what resource cost?
-\end{itemize}
+ 
 
 To answer these questions we re-evaluate the hybrid causally, run it inside a budget-aware KEDA external scaler
 under CFS CPU limits, and compare it with the HPA, with persistence and with six other forecasters under one shared
-replica policy, both in a trace-driven simulator and on a live Kubernetes cluster. Our contributions are:
+replica policy, both in a trace-driven simulator and on a live Kubernetes cluster. Our contributions are as follows:
 \begin{enumerate}
 \item A \textbf{causal re-evaluation} of the Prophet--LSTM autoscaler that quantifies how much the non-causal
       protocol inflates both forecast accuracy and downstream scaling quality, against seven reference forecasters, from persistence to gradient-boosted trees.
@@ -142,82 +148,6 @@ Section~\ref{sec:results} the results for each research question. Section~\ref{s
 findings, Section~\ref{sec:limits} the threats to validity, and Section~\ref{sec:conclusion} concludes and outlines
 future work.
 
-%=====================================================================
-\section{Background and Related Work}\label{sec:lit}
-We organise the literature into four themes: the reactive baseline and production practice, forecasting-based
-autoscaling, hybrid and ensemble forecasters, and evaluation methodology, and close with the research gap that this study addresses. Table~\ref{tab:lit}
-compares the most relevant studies.
-
-\subsection{Reactive Autoscaling and Production Practice}
-Surveys classify autoscalers into threshold rules, control theory, queueing models, reinforcement learning and
-time-series forecasting~\cite{lorido2014,qu2018,aldhuraibi2018}. More recent surveys cover container-based and
-edge platforms~\cite{dogani2023}, reinforcement-learning autoscalers~\cite{gari2021} and machine-learning-based
-container orchestration~\cite{zhong2022}. Threshold rules dominate in practice because they are simple and
-predictable. The Kubernetes HPA is such a rule: it scales the replica count in proportion to the ratio between
-the observed and the target metric, ignores changes within a 10\,\% tolerance and delays scale-down by a
-stabilisation window, as specified in the Kubernetes documentation. Nguyen et al.~\cite{nguyen2020} show experimentally that the HPA's behaviour
-depends strongly on the metric source and on the scraping and synchronisation periods. They also show that custom
-metrics from Prometheus can make it react more accurately than the default resource metrics. Burns et
-al.~\cite{burns2016} describe how Kubernetes inherited from Google's Borg and Omega the design of simple controllers,
-each of which repeatedly reconciles an observed state with a desired one. Gandhi et al.~\cite{gandhi2012} show for
-multi-tier data centres that a policy which does not predict load, but accounts for server set-up time and
-releases capacity conservatively, handles unpredictable load robustly and compares favourably with
-prediction-based policies. \emph{Synthesis:} production systems
-favour simple, cheap signals. The research literature rarely asks whether its more complex forecasters satisfy
-the operational constraints that drive this preference.
-
-\subsection{Forecasting-Based (Proactive) Autoscaling}
-Calheiros et al.~\cite{calheiros2015} used ARIMA to forecast web request rates and showed in simulation that
-accurate forecasts improve QoS and utilisation. Kumar and Singh~\cite{kumar2018} trained a neural network with
-adaptive differential evolution on web-server traces and reported lower error than gradient-trained networks.
-For containers, Imdoukh et al.~\cite{imdoukh2020} proposed an LSTM-based autoscaler evaluated on the WorldCup98
-trace and compared it with ARIMA. Dang-Quang and Yoo~\cite{dangquang2021} proposed a Bi-LSTM autoscaler for
-Kubernetes evaluated on NASA-HTTP and WorldCup98, and introduced the under/over-provisioning metrics and the
-scale-down ratio later reused by the base paper. Joshi et al.~\cite{joshi2024} combined ARIMA forecasts with a PID
-controller to stabilise container scaling. Lanciano et al.~\cite{lanciano2024} extended OpenStack Monasca with
-predictive elasticity and compared several forecasting models inside a real monitoring stack. Agarwal et
-al.~\cite{agarwal2024} avoid an explicit forecast: an LSTM inside a reinforcement-learning agent tracks the partially observed
-state of a serverless platform and selects the replica change directly. On an OpenFaaS cluster driven by an Azure Functions trace they
-report 35\,\% higher throughput than the HPA and 58\,\% higher than a requests-per-second rule, after more than 500 training
-episodes, and they name the training cost as a limitation. Surveys of
-workload prediction in clouds~\cite{amiri2017,masdari2020} catalogue dozens of such models but compare them mainly
-by prediction error. Bauer et al.~\cite{bauer2020} review forecasting for self-aware systems and conclude that no
-single method performs best on all time series, which motivates automatic method selection. \emph{Synthesis:}
-these works share three assumptions. Forecast accuracy is used as the main proxy for scaling quality; the
-forecaster is assumed to run on adequate resources; and the reactive baseline is CPU-based. The forecast is
-rarely compared with a last-value signal fed into the same replica policy, so the effect of \emph{forecasting}
-is not separated from the effect of the \emph{metric} that is scaled on.
-
-\subsection{Hybrid and Ensemble Forecasters}
-Hybrids aim to combine the strengths of statistical and learned models. Guruge and
-Priyadarshana~\cite{guruge2025} decompose the series with Prophet and model the residual with a two-layer LSTM.
-They report MSE improvements of 65--90\,\% over ARIMA, LSTM and Bi-LSTM on NASA-HTTP and WorldCup98, and list
-prediction time and Kubernetes integration as future work. Chameleon~\cite{bauer2019} combines several
-proactive methods with a reactive fallback and is benchmarked against reactive and proactive autoscalers on a
-``level playing field''. Toka et al.~\cite{toka2021} run several forecasters (including AR and LSTM) in parallel
-and select the currently best one online for Kubernetes edge clusters, with a single parameter trading
-over-provisioning against SLA violations. Outside autoscaling, the M4 competition~\cite{makridakis2020} was won
-by a hybrid of exponential smoothing and a recurrent network, while pure machine-learning methods performed poorly,
-and Hewamalage et al.~\cite{hewamalage2021} find that recurrent networks can match statistical benchmarks, but
-only with careful preprocessing and tuning. \emph{Synthesis:} hybrids and ensembles increase accuracy and
-robustness at the price of more computation. Chameleon and Toka et al.\ motivate fallbacks and model selection,
-but they do not quantify the controller's own CPU and memory budget as a constraint.
-
-\subsection{Evaluation Methodology}
-Herbst et al.~\cite{herbst2018} define elasticity metrics (accuracy of under- and over-provisioning, and the share
-of time in each state) that allow autoscalers to be compared independently of the forecaster. The base paper's
-$\Theta_U,\Theta_O,T_U,T_O$ are of this kind. In forecasting research, the M-competition analysis of Makridakis et
-al.~\cite{makridakis2018} found that simple statistical methods often match or beat machine-learning methods at
-much lower computational cost, which makes simple baselines mandatory. Kapoor and Narayanan~\cite{kapoor2023}
-document data leakage as a widespread cause of irreproducible machine-learning results, including the use of
-information unavailable at prediction time. In their own reproduction study, on civil-war prediction, complex models lose their advantage over logistic regression once the leakage is corrected. Tashman~\cite{tashman2000} reviews out-of-sample evaluation of forecasts, and Bergmeir and
-Ben\'itez~\cite{bergmeir2012} compare cross-validation and out-of-sample schemes for time-series predictors; both
-require a strict separation between the information used to produce a forecast and the data it is scored on.
-Hyndman and Koehler~\cite{hyndman2006} recommend scaling errors relative to a naive (persistence) forecast, and
-Diebold and Mariano~\cite{diebold1995} provide a test of whether two forecasters differ significantly in accuracy. Both traces used here are well characterised~\cite{arlitt1997,arlitt2000}: NASA-HTTP shows strong
-daily and weekly cycles, and WorldCup98 shows extreme, match-driven flash crowds. \emph{Synthesis:} the field has
-the metrics and the methodological warnings needed for a sound evaluation. They have not yet been applied
-together to a forecaster running inside a constrained Kubernetes controller.
 
 \begin{table*}[!t]\centering
 \caption{Comparison of the most relevant studies (problem, method, setup, metrics, findings and remaining gap).}\label{tab:lit}
@@ -237,146 +167,121 @@ Agarwal et al.\ 2024~\cite{agarwal2024} & Serverless function autoscaling & LSTM
 Guruge \& Priyadarshana 2025~\cite{guruge2025} & K8s request forecasting & Prophet--LSTM hybrid & NASA, WorldCup98 & MSE, RMSE, $R^2$, TPT & 65--90\,\% better than single models & Leaky evaluation; no live controller; batch timing only \\
 \bottomrule\end{tabularx}
 \end{table*}
+%=====================================================================
+\section{Background and Related Work}\label{sec:lit}
+Table~\ref{tab:lit} compares the most relevant studies; this section groups them into three themes and states the gap.
+
+\subsection{Reactive and Proactive Autoscaling}
+Surveys classify autoscalers into threshold rules, control theory, queueing models, reinforcement learning and
+time-series forecasting~\cite{lorido2014,qu2018,aldhuraibi2018}, and recent ones cover container and edge
+platforms~\cite{dogani2023}, reinforcement learning~\cite{gari2021} and machine-learning-based orchestration~\cite{zhong2022}.
+Threshold rules dominate in practice because they are simple and predictable. The Kubernetes HPA scales the replica count in
+proportion to the ratio of observed to target metric, ignores deviations within a 10\,\% tolerance and delays scale-down by
+a stabilisation window; its behaviour depends strongly on the metric source and the synchronisation
+periods~\cite{nguyen2020}. Gandhi et al.~\cite{gandhi2012} show that a non-predictive policy that accounts for set-up time
+handles unpredictable load robustly. On the proactive side, ARIMA~\cite{calheiros2015}, neural networks trained by
+differential evolution~\cite{kumar2018}, LSTM~\cite{imdoukh2020} and Bi-LSTM~\cite{dangquang2021} forecasters, ARIMA with
+a PID controller~\cite{joshi2024}, predictors inside OpenStack Monasca~\cite{lanciano2024} and an LSTM inside a
+reinforcement-learning agent for serverless functions~\cite{agarwal2024} all report gains over reactive scaling. Surveys of
+workload prediction~\cite{amiri2017,masdari2020} compare such models mainly by prediction error, and Bauer et
+al.~\cite{bauer2020} find that no single method is best on all series. These works share three assumptions: forecast
+accuracy is used as the proxy for scaling quality, the forecaster runs on adequate resources, and the reactive baseline is
+CPU-based. The forecast is rarely compared with a last-value signal fed into the same replica policy, so the effect of
+\emph{forecasting} is not separated from the effect of the \emph{metric} that is scaled on.
+
+\subsection{Hybrid Forecasters and Evaluation Methodology}
+Guruge and Priyadarshana~\cite{guruge2025} decompose the series with Prophet and model the residual with an LSTM, report
+MSE improvements of 65--90\,\% on NASA-HTTP and WorldCup98, and list prediction time and Kubernetes integration as future
+work. Chameleon~\cite{bauer2019} combines proactive methods with a reactive fallback, and Toka et al.~\cite{toka2021} select
+the best of several forecasters online for Kubernetes edge clusters; neither treats the controller's own CPU and memory as a
+budget. Outside autoscaling, the M4 competition was won by a statistical--neural hybrid~\cite{makridakis2020}, and recurrent
+networks match statistical benchmarks only with careful tuning~\cite{hewamalage2021}. For evaluation, Herbst et
+al.~\cite{herbst2018} define elasticity metrics of the kind used here; simple statistical methods often match machine
+learning at a fraction of the cost~\cite{makridakis2018}; leakage of information unavailable at prediction time is a
+widespread cause of irreproducible results~\cite{kapoor2023}; out-of-sample evaluation requires a strict separation of
+inputs and scored data~\cite{tashman2000,bergmeir2012}; errors should be scaled by a naive forecast~\cite{hyndman2006}; and
+the Diebold--Mariano test~\cite{diebold1995} compares forecast accuracy. Both traces are well
+characterised~\cite{arlitt1997,arlitt2000}.
 
 \subsection{Research Gap}\label{sec:gap}
-The literature supports three observations. (i)~Forecasting-based autoscalers are evaluated mainly by offline
-accuracy, and the leading hybrid's accuracy advantage depends on a non-causal evaluation (found in our
-reproduction and confirmed in E1). (ii)~Prediction time is reported, if at all, as batch throughput on unspecified
-hardware. No study we found measures the forecaster inside a CPU-limited controller, where throttling, cold start,
-memory and re-training compete for the same small budget. (iii)~Predictive scalers are compared with a CPU-based
-HPA, so a better result may come from scaling on the request rate rather than from forecasting. A persistence
-forecaster in the same replica policy is the control that separates the two effects, and it is rarely
-included~\cite{makridakis2018,kapoor2023,hyndman2006}.
-
-\textbf{Gap statement.} \emph{There is no causal, end-to-end evaluation of a Prophet--LSTM forecaster running inside a
-CPU-budgeted Kubernetes controller that separates the value of forecasting from the value of the scaling signal.}
-Our research question addresses exactly this combination. The gap is defensible because the base paper names
-prediction time and Kubernetes integration as open problems, and the related work covers forecaster comparison
-(Toka, Lanciano) or controller robustness (Chameleon) but not the interaction between the controller's budget,
-the forecaster's complexity and a shared scaling policy.
+(i)~Forecasting-based autoscalers are judged mainly by offline accuracy, and the leading hybrid's advantage depends on a
+non-causal evaluation. (ii)~Prediction time is reported, if at all, as batch throughput; no study we found measures the
+forecaster inside a CPU-limited controller, where throttling, cold start, memory and re-training share one small budget.
+(iii)~Predictive scalers are compared with a CPU-based HPA, so a gain may come from the scaling signal rather than from
+forecasting; persistence under the same policy separates the two and is rarely
+included~\cite{makridakis2018,kapoor2023,hyndman2006}. \textbf{Gap:} \emph{there is no causal, end-to-end evaluation of a
+Prophet--LSTM forecaster inside a CPU-budgeted Kubernetes controller that separates the value of forecasting from the value
+of the scaling signal.}
 
 %=====================================================================
 \section{Problem Formulation and System Model}\label{sec:model}
-This section formalises the predictive autoscaling control loop and the replica policy that every autoscaler in this
-study shares, and it derives the relation between the CPU-based HPA and a persistence forecaster.
-Table~\ref{tab:notation} summarises the notation.
-
-\begin{table}[!t]\centering
-\caption{Notation.}\label{tab:notation}
-\scriptsize
-\begin{tabularx}{\columnwidth}{@{}lL@{}}\toprule
-Symbol & Meaning \\ \midrule
-$P$, $D$ & control period and decision deadline of the scaler (s) \\
-$y_t$, $\hat y_{t+h}$ & observed request rate in period $t$; its forecast $h$ periods ahead \\
-$C$ & pod capacity: requests/s served at 100\,\% of the pod's CPU request \\
-$u_t$ & CPU utilisation per pod, as a fraction of the CPU request \\
-$\rho_t$ & usage ratio of the replica policy (target 0.7, tolerance 0.1) \\
-$N_t$, $N^{\text{rec}}_{t}$ & actuated and recommended replica counts; bounds $N_{\min}=1$, $N_{\max}=20$ \\
-$W$ & scale-down stabilisation window (control periods) \\
-$r_t$, $p_t$ & demand and provisioned capacity ($N_t\cdot0.7C$) in period $t$ \\
-$\Theta_U$, $\Theta_O$ & mean relative under-/over-provisioning (\%) \\
-$T_U$, $T_O$ & share of periods under-/over-provisioned (\%) \\
-$h$, $L$ & forecast horizon (minutes) and LSTM look-back (minutes) \\
-$\ell$ & block length of the moving-block bootstrap (minutes) \\
-\bottomrule\end{tabularx}
-\end{table}
-
-\subsection{The Predictive Autoscaling Control Loop}
-A predictive autoscaler is a control loop. Every control period $P$ it observes the request
-rate $y_t$, forecasts $\hat y_{t+1}$, converts the forecast into a replica count and actuates it. The value of a
-forecaster to this loop depends on three properties that offline accuracy tables do not capture:
-\begin{enumerate}
-\item \textbf{Causality.} The forecast for $t{+}1$ may only use information available at $t$. An evaluation that
-      violates this measures something other than forecasting skill.
-\item \textbf{Timeliness under a budget.} The forecast must be ready before the decision is due, on the CPU that
-      the controller is allowed to use. In Kubernetes this budget is the controller Pod's CPU limit, enforced by
-      the Linux CFS quota. A model that is fast on an unconstrained workstation can be slow when throttled to
-      a tenth of a core.
-\item \textbf{Decision value.} What matters is the quality of the resulting replica counts (under- and
-      over-provisioning, SLO violations, pod-minutes), not the forecast error itself, and it must be compared
-      with the cheapest alternative signals.
-\end{enumerate}
-
-\subsection{Shared Replica Policy}\label{sec:policy}
-Every autoscaler feeds a per-pod usage ratio $\rho_t$ into the replica algorithm of the Kubernetes HPA (v1.32),
-which is also what KEDA's HPA applies to an external metric with an \texttt{AverageValue} target. With $N_t$ the
-current replica count, $C$ the pod capacity (requests/s at 100\,\% of the CPU request) and a 70\,\% target,
-\begin{equation}
-\rho_t=\begin{cases}
-\dfrac{u_t}{0.7},\quad u_t=\min\!\Big(\dfrac{y_t}{N_tC},\,2\Big) & \text{HPA (CPU)},\\[2ex]
-\dfrac{\hat y_{t+1}}{0.7\,C\,N_t} & \text{predictive (KEDA)},
-\end{cases}\label{eq:rho}
-\end{equation}
-where the cap of 2 is the pod CPU limit (200\,\% of the request). The recommendation and the actuated count are
-\begin{align}
-N^{\text{rec}}_{t+1}&=\begin{cases}N_t, & |\rho_t-1|\le 0.1,\\ \min\!\big(N_{\max},\max(N_{\min},\lceil N_t\rho_t\rceil)\big), & \text{else},\end{cases}\label{eq:rec}\\
-N_{t+1}&=\begin{cases}N^{\text{rec}}_{t+1}, & N^{\text{rec}}_{t+1}\ge N_t,\\ \max_{t-W<j\le t+1} N^{\text{rec}}_{j}, & \text{else},\end{cases}\label{eq:stab}
-\end{align}
-with tolerance 0.1, $N_{\min}=1$, $N_{\max}=20$, immediate scale-up and a scale-down stabilisation window of
-$W=5$ control periods (300\,s at a 60\,s step; 75\,s in the time-compressed live runs). For a predictive
-scaler $\lceil N_t\rho_t\rceil=\lceil\hat y_{t+1}/0.7C\rceil$, so outside the tolerance band the replica count
-depends only on the forecast. The simulator (E3) implements \eqref{eq:rho}--\eqref{eq:stab} exactly; the live
-HPA additionally limits scale-up to doubling or $+4$ pods per 15\,s, which never bound in our runs.
-
-\subsection{Special Case: An Idealised CPU HPA Is a Persistence Forecaster}\label{sec:prop}
-The CPU signal and a last-value forecast are closely related. The following special case makes the relation exact. It
-describes an idealised HPA, not the behaviour of a real one.
-\begin{proposition}\label{prop:hpa}
-Assume that (A1)~the CPU cost per request is constant and equal to the one used to calibrate $C$, so that
-$u_t=y_t/(N_tC)$; (A2)~no pod saturates, $y_t\le 2N_tC$; and (A3)~both controllers observe period $t$ without
-additional lag or noise. Then the CPU-based HPA and a predictive scaler with the persistence forecast
-$\hat y_{t+1}=y_t$ produce identical replica trajectories under \eqref{eq:rho}--\eqref{eq:stab} from a common initial
-replica count.
-\end{proposition}
-\begin{IEEEproof}
-Under the assumptions the cap in \eqref{eq:rho} is inactive, so $\rho^{\text{HPA}}_t=y_t/(0.7\,C\,N_t)$, which is
-$\rho_t$ of the predictive scaler with $\hat y_{t+1}=y_t$. Given the same $N_t$, both scalers therefore pass the same
-tolerance test and obtain the same ceiling in \eqref{eq:rec}, and \eqref{eq:stab} maps equal recommendation
-histories to equal replica counts. Induction over $t$ completes the proof.
-\end{IEEEproof}
-On a real cluster A1--A3 hold only approximately: the CPU cost per request drifts with the core clock, pods saturate
-under overload, and metrics-server and Prometheus sample at different instants. The value of the special case is that
-it splits the difference between a predictive scaler $F$ and the HPA, for any metric $M$, into two effects:
-\begin{equation}
-M_F-M_{\text{HPA}}=\underbrace{(M_F-M_{\text{pers}})}_{\text{forecasting effect}}
-+\underbrace{(M_{\text{pers}}-M_{\text{HPA}})}_{\text{signal effect}}.\label{eq:split}
-\end{equation}
-The signal effect is what request-rate scaling gains or loses against CPU scaling without any forecast, and it is zero
-under A1--A3. Only the first term can be credited to the forecaster, which is why persistence is the essential
-control in every comparison below. In simulation A1--A3 hold by construction, so the simulated HPA is the idealised
-one; live, we report the two effects separately (Section~\ref{sec:e4}).
-
-%=====================================================================
-\section{Budget-Aware Predictive Scaler}\label{sec:design}
-\subsection{Architecture}
-Figure~\ref{fig:arch} shows the framework. It has four components.
-\begin{itemize}
-\item \textbf{Workload service.} A CPU-bound HTTP service in which every request performs a fixed PBKDF2
-      computation. CPU use is therefore proportional to the request rate, and a pod has a well-defined capacity
-      $C$ (requests/s at 100\,\% of its CPU request).
-\item \textbf{Load generator.} It replays a trace slice open-loop with Poisson arrivals at rate
-      $\lambda=y_{\text{trace}}\cdot s$. One trace minute is replayed in 15\,s of wall time.
-\item \textbf{Monitoring.} Prometheus scrapes the service every 5\,s; metrics-server provides CPU at 15\,s
-      resolution for the HPA.
-\item \textbf{Budgeted predictive scaler.} A KEDA external scaler\footnote{KEDA documentation, ``External scalers'', \url{https://keda.sh/docs/2.16/concepts/external-scalers/}.} (gRPC) that forecasts the request rate of the next
-      period under a CPU limit and a decision deadline (Algorithm~\ref{alg:scaler}). The gRPC \texttt{GetMetrics} call only returns the latest published value, so KEDA's own
-      timeouts never interact with inference time. The scaler's CPU budget is the CFS quota of its Pod
-      (\texttt{resources.limits.cpu}), the same mechanism that Kubernetes applies to every controller.
-\end{itemize}
+A predictive autoscaler observes the request rate $y_t$ every control period $P$, forecasts $\hat y_{t+1}$, converts it
+into a replica count and actuates it. Its value depends on three properties that accuracy tables do not capture:
+\emph{causality} (the forecast for $t{+}1$ uses only information available at $t$), \emph{timeliness under a budget} (the
+forecast is ready before a deadline $D\le P$ on the CPU that the controller Pod may use, enforced by the Linux CFS quota) and
+\emph{decision value} (the quality of the resulting replica counts, compared with the cheapest alternative signal).
 
 \begin{figure*}[!t]\centering
-\includegraphics[width=0.95\textwidth]{fig_architecture.pdf}
+\includegraphics[width=0.9\textwidth]{fig_architecture.pdf}
 \caption{Experimental framework (live setting, E4). E2 runs the same scaler image under \texttt{docker --cpus};
 E3 replaces the cluster with a trace-driven simulator that implements the same replica policy.}\label{fig:arch}
 \end{figure*}
 
-\subsection{Decision Procedure}
-Algorithm~\ref{alg:scaler} shows one control period of the scaler. The forecaster runs in a separate worker process,
-so that the parent can always answer within the deadline: it publishes either the worker's forecast or the
-persistence value $y_t$. A worker that is still in its cold start is waited for at most $D$. Two miss
-policies are implemented: \emph{kill} (the worker is killed and re-spawned, which bounds a hung or crashed worker)
-and \emph{abandon} (the late answer is discarded when it arrives and the loaded model is kept). Under \emph{abandon} at most one request is outstanding: if the worker is still computing an abandoned answer, the scaler waits for it within the deadline and otherwise publishes the fallback, so that a slow worker cannot build up a queue. The live runs use \emph{kill}; because none of their forecasts was late, the policy never acted there. Section~\ref{sec:rq2} compares both policies under deadlines that do bind. The published value is the only interface to KEDA, whose HPA applies the shared
-policy \eqref{eq:rho}--\eqref{eq:stab}.
+\subsection{Shared Replica Policy}\label{sec:policy}
+Every autoscaler feeds a per-pod usage ratio $\rho_t$ into the replica algorithm of the Kubernetes HPA (v1.32), which is
+also what KEDA's HPA applies to an external metric. With $N_t$ replicas, pod capacity $C$ (requests/s at 100\,\% of the
+CPU request), CPU utilisation $u_t$ per pod and a 70\,\% target,
+\begin{equation}
+\rho_t=\begin{cases}
+u_t/0.7,\ \ u_t=\min\!\big(y_t/(N_tC),2\big) & \text{HPA},\\
+\hat y_{t+1}/(0.7\,C\,N_t) & \text{KEDA},
+\end{cases}\label{eq:rho}
+\end{equation}
+where 2 is the pod CPU limit relative to its request. The recommendation and the actuated count are
+\begin{align}
+N^{\text{rec}}_{t+1}&=\begin{cases}N_t, & |\rho_t-1|\le 0.1,\\ \min\!\big(N_{\max},\max(N_{\min},\lceil N_t\rho_t\rceil)\big), & \text{else},\end{cases}\label{eq:rec}\\
+N_{t+1}&=\begin{cases}N^{\text{rec}}_{t+1}, & N^{\text{rec}}_{t+1}\ge N_t,\\ \max_{t-W<j\le t+1} N^{\text{rec}}_{j}, & \text{else},\end{cases}\label{eq:stab}
+\end{align}
+with $N_{\min}=1$, $N_{\max}=20$ and a scale-down stabilisation window of $W=5$ periods. For a predictive scaler
+$\lceil N_t\rho_t\rceil=\lceil\hat y_{t+1}/0.7C\rceil$, so outside the tolerance band the replica count depends only on the
+forecast. The simulator (E3) implements \eqref{eq:rho}--\eqref{eq:stab} exactly.
+
+\subsection{An Idealised CPU HPA Is a Persistence Forecaster}\label{sec:prop}
+\begin{proposition}\label{prop:hpa}
+Assume that (A1)~the CPU cost per request is constant and equal to the one used to calibrate $C$, so that
+$u_t=y_t/(N_tC)$; (A2)~no pod saturates, $y_t\le 2N_tC$; and (A3)~both controllers observe period $t$ without additional
+lag or noise and act with the same period $P$. Then the CPU-based HPA and a predictive scaler with the persistence forecast
+$\hat y_{t+1}=y_t$ produce identical replica trajectories under \eqref{eq:rho}--\eqref{eq:stab} from a common initial
+replica count.
+\end{proposition}
+\begin{IEEEproof}
+Under A1--A2 the cap in \eqref{eq:rho} is inactive, so $\rho^{\text{HPA}}_t=y_t/(0.7\,C\,N_t)$, which is $\rho_t$ of the
+predictive scaler with $\hat y_{t+1}=y_t$. Given the same $N_t$, both pass the same tolerance test and obtain the same
+ceiling in \eqref{eq:rec}, and \eqref{eq:stab} maps equal recommendation histories to equal counts; induction over $t$
+completes the proof.
+\end{IEEEproof}
+On a real cluster A1--A3 hold only approximately: the CPU cost per request drifts with the core clock, pods saturate under
+overload, and the HPA and KEDA sample at different instants and, in real time, with different periods. The special case
+splits the difference between a predictive scaler $F$ and the HPA, for any metric $M$, into
+\begin{equation}
+M_F-M_{\text{HPA}}=\underbrace{(M_F-M_{\text{pers}})}_{\text{forecasting effect}}
++\underbrace{(M_{\text{pers}}-M_{\text{HPA}})}_{\text{signal and period effect}}.\label{eq:split}
+\end{equation}
+Only the first term can be credited to the forecaster, which is why persistence is the control in every comparison below.
+
+%=====================================================================
+\section{Budget-Aware Predictive Scaler}\label{sec:design}
+\subsection{Architecture and Decision Procedure}
+Figure~\ref{fig:arch} shows the framework: a CPU-bound HTTP service in which every request performs a fixed PBKDF2
+computation (so CPU use is proportional to the request rate), an open-loop load generator that replays a trace with Poisson
+arrivals, Prometheus (5\,s scrape) and metrics-server (15\,s) for monitoring, and the budgeted scaler, a KEDA external
+scaler (gRPC) whose CPU budget is the CFS quota of its Pod, as for any Kubernetes controller. The gRPC \texttt{GetMetrics}
+call only returns the latest published value, so KEDA's timeouts never interact with inference.
+The forecaster runs in a separate worker process, so that the scaler can always publish within the deadline, either the
+worker's forecast or the persistence value $y_t$ (Algorithm~\ref{alg:scaler}). Two miss policies are implemented:
+\emph{kill} (the late worker is killed and re-spawned, which bounds a hung worker) and \emph{abandon} (the late answer is
+discarded and the loaded model kept). Under \emph{abandon} at most one request is outstanding, so a slow worker cannot build
+up a queue.
 
 \begin{algorithm}[!t]
 \caption{One control period of the budget-aware scaler}\label{alg:scaler}
@@ -384,23 +289,12 @@ policy \eqref{eq:rho}--\eqref{eq:stab}.
 \REQUIRE history $\mathcal{H}$, deadline $D$, miss policy $\pi\in\{\mathit{kill},\mathit{abandon}\}$
 \STATE $y_t\gets$ request rate of the last period from Prometheus; append $y_t$ to $\mathcal{H}$
 \STATE $\hat y\gets y_t$ \COMMENT{persistence fallback}
-\IF{the worker is still in its cold start}
-  \STATE wait for the worker for at most $D$
-  \IF{it is still not ready}
-    \STATE publish $\hat y$ and \textbf{return}
-  \ENDIF
-\ENDIF
-\IF{an answer abandoned in an earlier period is outstanding}
-  \STATE wait for it within the deadline and discard it
-  \IF{it has not arrived}
-    \STATE publish $\hat y$ and \textbf{return}
-  \ENDIF
+\IF{the worker is in its cold start or an abandoned answer is outstanding}
+  \STATE wait for it for at most $D$; \textbf{if} it is not ready, publish $\hat y$ and \textbf{return}
 \ENDIF
 \STATE send a forecast request with $\mathcal{H}$ to the worker
-\IF{its answer arrives within the remaining deadline}
-  \IF{the answer is a finite number}
-    \STATE $\hat y\gets\hat y_{t+1}$ from the worker
-  \ENDIF
+\IF{a finite answer arrives within the remaining deadline}
+  \STATE $\hat y\gets\hat y_{t+1}$ from the worker
 \ELSIF{$\pi=\mathit{kill}$}
   \STATE kill and re-spawn the worker \COMMENT{starts a new cold start}
 \ENDIF
@@ -409,843 +303,393 @@ policy \eqref{eq:rho}--\eqref{eq:stab}.
 \end{algorithm}
 
 \subsection{Compared Autoscalers}\label{sec:compared}
-All autoscalers use the policy of Section~\ref{sec:policy}; they differ only in the signal that enters
-\eqref{eq:rho}.
-\begin{itemize}
-\item \textbf{B1 -- HPA (reactive).} The signal is the observed CPU utilisation in period $t$. It saturates at the
-      pod CPU limit (200\,\% of the request), as in a real cluster.
-\item \textbf{B2 -- Prophet scaler.} The signal is Prophet's $\hat y_{t+1}$ with the released hyperparameters
-      (changepoint prior 5.1, seasonality prior 30, weekly/daily Fourier orders 20/50, linear growth for NASA and
-      flat growth for FIFA).
-\item \textbf{Budgeted Prophet--LSTM (studied).} $\hat y_{t+1}=\hat y^{P}_{t+1}+\mathrm{LSTM}(y_t-\hat y^{P}_t)$
-      with the released architecture (2$\times$50 LSTM, look-back 1), under a CPU limit of 100m--500m and a
-      deadline $D$. Each model is run \emph{as released} (Prophet with 1000 uncertainty samples and
-      \texttt{keras.Model.predict}) and \emph{optimised} (no uncertainty sampling and a direct model call; the
-      point forecasts are identical).
-\item \textbf{Lightweight references.} Persistence ($\hat y_{t+1}=y_t$), 5-minute moving average, seasonal naive
-      (1 day), AR(10) fitted by least squares on the training split, and damped-trend exponential smoothing, ETS(A,A$_d$,N),
-      with parameters fitted on the training split.
-\item \textbf{Compact learned reference.} Gradient-boosted regression trees on the last ten minutes, one model per
-      horizon. Inputs and target are divided by the mean of those ten minutes, because trees cannot extrapolate to
-      request rates above the training range. One design was fixed before the test split was scored. It represents
-      learned forecasters that need neither TensorFlow nor Stan.
-\item \textbf{Oracle} (simulation only). The true $y_{t+1}$; it gives the best achievable result of the policy.
-\end{itemize}
+All autoscalers use the policy of Section~\ref{sec:policy} and differ only in the signal that enters \eqref{eq:rho}:
+\textbf{HPA} (observed CPU, capped at the pod limit); \textbf{Prophet} (B2, released hyperparameters); the studied
+\textbf{Prophet--LSTM} hybrid $\hat y_{t+1}=\hat y^{P}_{t+1}+\mathrm{LSTM}(y_t-\hat y^{P}_t)$ with the released architecture
+(2$\times$50 LSTM, look-back 1), run \emph{as released} (1000 Prophet uncertainty samples, \texttt{keras.Model.predict}) or
+\emph{optimised} (no sampling, direct call; identical point forecasts); lightweight references (\textbf{persistence}
+$\hat y_{t+1}=y_t$, 5-minute moving average, seasonal naive with a one-day lag, \textbf{AR(10)} and damped-trend
+exponential smoothing, ETS(A,A$_d$,N), fitted on the training split); gradient-\textbf{boosted trees} on the last ten minutes
+normalised by their mean, a learned model without TensorFlow or Stan; and, in simulation only, an \textbf{oracle} that knows
+$y_{t+1}$.
 
 %=====================================================================
 \section{Evaluation Methodology}\label{sec:method}
 \subsection{Research Design}
-The study is experimental and comparative. Factors are the forecaster (nine levels), the CPU budget of the
-controller (25m--1000m and unlimited), the decision deadline, the workload scenario (four) and the evaluation
-protocol (causal vs.\ leaky). The design isolates the effect of each factor. All autoscalers share one replica
-policy, so that differences in scaling quality are caused only by the input signal. Offline experiments (E1, E3)
-cover the full factor space cheaply, and live experiments (E2, E4) measure what simulation cannot: throttling,
-cold start, memory and real pod dynamics. E5 adds the statistical analysis, and E6 the simulator fidelity
-check, the horizon and look-back sensitivity study and the periodic re-fitting study. Table~\ref{tab:exp} maps the six experiments to the study's objectives and research
-questions.
+The study is experimental and comparative, with one shared replica policy so that differences in scaling quality are
+caused only by the input signal. \textbf{E1} measures $t{+}1$ accuracy offline on the full test splits under the causal and
+the leaky protocol (RQ1). \textbf{E2} measures the controller-side cost of each forecaster in Docker containers with CFS
+limits of 25m--1000m (RQ2). \textbf{E3} compares the scalers in a trace-driven simulator on four scenarios (RQ1, RQ3).
+\textbf{E4} replays trace slices on a live kind cluster (RQ2, RQ3). \textbf{E5} adds deadline sweeps and bootstrap
+statistics, and \textbf{E6} the simulator-fidelity check, longer horizons and periodic re-fitting.
 
-\begin{table}[!t]\centering
-\caption{Experiments, objectives and research questions.}\label{tab:exp}
-\scriptsize
-\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}p{1.9cm}L>{\raggedright\arraybackslash}p{0.85cm}@{}}\toprule
-Exp. & Setting & Objective & RQ \\ \midrule
-E1 & Offline, full test splits & O1: $t{+}1$ accuracy under the causal protocol, and the inflation caused by the leaky one & RQ1 \\
-E2 & Docker, CFS limits 25m--1000m & O2: controller-side cost of each forecaster as a function of the CPU limit & RQ2 \\
-E3 & Trace-driven simulator, four scenarios & O3: HPA and predictive scalers under one replica policy & RQ1, RQ3 \\
-E4 & Live kind cluster, three seeds & O4: live validation of cost and scaling & RQ2, RQ3 \\
-E5 & Analysis of E2 and E3 & O2, O3: deadline sweep; bootstrap intervals & RQ2, RQ3 \\
-E6 & Simulator and offline & O5: simulator fidelity; horizons, start-up delays, look-back; periodic re-fitting & RQ2, RQ3 \\
-\bottomrule\end{tabularx}
-\end{table}
+\subsection{Causal Protocol and Code Audit}
+Models are trained on the chronological first 70\,\% of each trace and evaluated on the remaining 30\,\%, as in the base
+paper. Our audit of the released code and notebooks found nine defects (F1--F9). The base paper scores the forecast for
+$t{+}1$ against row $t$ (F1) and fits its scalers on training and test data (F2); we write each forecast to the row it
+forecasts, restrict its inputs to earlier rows and fit the residual scaler on training data, and keep the original variant as
+a labelled \emph{leaky} condition. The released KEDA scaler queries Prophet at the wall-clock time, a 30-year extrapolation
+(F4), mixes req/s and req/min (F7), computes the residual against the wrong forecast (F8) and truncates the pod count (F9);
+we fixed all four. The paper and code also disagree on several hyperparameters (F3; we use the code's values), prediction
+time is reported as batch throughput (F5; replaced by E2), and no baseline code is released (F6; we add the references above).
 
-\subsection{Causal Evaluation Protocol}
-Models are trained on the chronological first 70\,\% of each trace and evaluated on the remaining 30\,\%, as in
-the base paper. Two corrections are applied, and the original variant is kept as a labelled \emph{leaky}
-condition:
-\begin{itemize}
-\item \textbf{Alignment (fixes audit finding F1).} A forecast is written to the row it forecasts, and its
-      inputs are limited to rows before it.
-\item \textbf{Scaler fitting (fixes F2).} The residual Min--Max scaler is fitted on training residuals only.
-\end{itemize}
-In the live scaler, Prophet is queried at the \emph{trace} timestamp of the replayed minute. This avoids the
-30-year extrapolation of the released KEDA scaler (F4). We also corrected three defects that we found in the
-released scaler: a unit mismatch between req/s and req/min (F7), a residual computed against the forecast for
-$t{+}1$ instead of $t$ (F8), and truncation of the pod count (F9). Table~\ref{tab:audit} lists all nine findings
-of our code audit and how each one is handled in this study.
 
-\begin{table}[!t]\centering
-\caption{Findings of our audit of the base paper's released code and notebooks, and how this study handles them.}\label{tab:audit}
-\scriptsize
-\begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}p{2.3cm}L@{}}\toprule
-ID & Finding & Consequence and handling here \\ \midrule
-F1 & Forecast for $t{+}1$ scored against row $t$ & Leaky evaluation; inflates accuracy by 40--43\,\% (E1). Fixed; kept as a labelled \emph{leaky} condition. \\
-F2 & Min--Max scalers fitted on train+test & Mild test leakage. Fitted on the training split only. \\
-F3 & Paper--code mismatches (Prophet growth, Fourier orders, epochs, missing values, $RRS$ 0.1 vs.\ 0.6) & Results not reproducible from the paper alone. We use the released code's values and report them (Sec.~\ref{sec:compared}, \ref{sec:setup}). \\
-F4 & KEDA scaler queries Prophet at \texttt{now()} (30-year extrapolation); residual range hard-coded & Live forecasts meaningless. Prophet queried at the trace timestamp; residual range from training data. \\
-F5 & Prediction time reported as batch throughput, no hardware, no repetitions & Not a controller cost. Replaced by per-decision CPU, latency, cold start and memory under CFS budgets (E2). \\
-F6 & No code for ARIMA/LSTM/Bi-LSTM baselines; HPA comparison unreported & Baselines not checkable. We add persistence, MA, seasonal naive, AR(10), Prophet and the HPA under one policy. \\
-F7 & Scaler mixes req/s and req/min (scale factor 100 instead of 60) & Wrong replica counts. Fixed. \\
-F8 & Live residual computed against the forecast for $t{+}1$ instead of $t$ & Wrong LSTM input. Fixed. \\
-F9 & Pod count truncated with \texttt{int()} & Systematic under-provisioning. Replaced by the ceiling in \eqref{eq:rec}. \\
-\bottomrule\end{tabularx}
-\end{table}
 
 \subsection{Workloads}
 Both traces are the per-minute request counts released with the base paper: NASA-HTTP (July--August
-1995)~\cite{arlitt1997} and WorldCup98 (April--July 1998)~\cite{arlitt2000}. Four scenarios are cut from the test
-splits (Table~\ref{tab:scen}), each preceded by 1500 minutes of history for forecaster warm-up. They cover low
-noisy load (\texttt{steady}), a weekday cycle (\texttt{diurnal}), a gradual ramp (\texttt{ramp}, the slice used by
-the base paper's autoscaler notebook) and a flash crowd (\texttt{bursty}, the semi-final of 7 July 1998).
-
-\begin{table*}[!t]\centering
-\caption{Workload scenarios (test split only). Length in minutes; mean and max in requests/minute; CV:
-coefficient of variation; p99 step: 99th percentile of the absolute minute-to-minute relative change; ACF(1):
-lag-1 autocorrelation.}\label{tab:scen}
-\scriptsize
-\fitwidth{\input{C4_tables/scenarios.tex}}
-\end{table*}
+1995)~\cite{arlitt1997} and WorldCup98 (April--July 1998)~\cite{arlitt2000}. Four scenarios are cut from the test splits,
+each preceded by 1500 minutes of history: \texttt{steady} (NASA, Saturday 26 August 1995, low and noisy, 22 req/min on
+average), \texttt{diurnal} (NASA, Tuesday 22 August 1995, a weekday cycle), \texttt{ramp} (FIFA, 7 July 1998 09:51--16:32, a
+gradual ramp, the base paper's own slice) and \texttt{bursty} (FIFA, 18:00--23:00 of the same day, the semi-final flash
+crowd, up to 229k req/min).
 
 \subsection{Metrics}
-\begin{itemize}
-\item \textbf{Forecast quality} at $t{+}1$: RMSE, MAE and $R^2$ in raw requests/minute; RMSE is also reported
-      relative to persistence, following~\cite{hyndman2006}.
-\item \textbf{Controller cost}: CPU time per decision (\texttt{process\_time}, all threads), wall latency
-      (p50/p95/max), cold start (import, model load and first call), resident memory, CFS throttling ratio, share
-      of the period's CPU budget used, and the cost of re-fitting (Prophet on the last 7 days plus one LSTM
-      epoch).
-\item \textbf{Timeliness}: late-forecast fraction $\Pr[\text{latency}>D]$ for deadlines $D$ from 0.5\,s to the
-      control period, and cold start expressed in control periods.
-\item \textbf{Scaling quality}~\cite{herbst2018,dangquang2021}: with demand $r_t$ and provisioned capacity $p_t$
-      (ready pods $\times\,0.7C$) in period $t=1,\dots,T$, and $\mathbf{1}[\cdot]$ the indicator function,
-      plus pod-minutes and, live, the share of requests violating a 500\,ms latency SLO (error, timeout or slower
-      than 500\,ms).
-\end{itemize}
-\begin{align}
-\Theta_U&=\frac{100}{T}\sum_{t=1}^{T}\frac{\max(r_t-p_t,\,0)}{\max(r_t,1)},\label{eq:thu}\\
-\Theta_O&=\frac{100}{T}\sum_{t=1}^{T}\frac{\max(p_t-r_t,\,0)}{\max(r_t,1)},\label{eq:tho}\\
-T_U&=\frac{100}{T}\sum_{t=1}^{T}\mathbf{1}[r_t>p_t],\quad T_O=\frac{100}{T}\sum_{t=1}^{T}\mathbf{1}[p_t>r_t].\label{eq:tu}
-\end{align}
-Both $\Theta_U$ and $\Theta_O$ are normalised by the demand $r_t$, as in the base paper's autoscaler notebook and
-in~\cite{dangquang2021}; $\max(r_t,1)$ only guards empty minutes. $\Theta_U$ is measured against the
-\emph{calibrated} capacity $C$, i.e.\ it is the shortfall relative to the 70\,\% utilisation target, not a count of
-failed requests; the live SLO measures the latter.
+Forecast quality is measured by RMSE, MAE and $R^2$, and RMSE relative to persistence~\cite{hyndman2006}. Controller cost
+is CPU time per decision, wall latency, cold start (import, model load and first call), resident memory, CFS throttling and
+the cost of re-fitting; timeliness is the share of forecasts later than $D$. Scaling quality~\cite{herbst2018,dangquang2021},
+with demand $r_t$ and provisioned capacity $p_t$ (ready pods $\times\,0.7C$) over $T$ periods, is
+\begin{equation}
+\Theta_U=\frac{100}{T}\sum_{t=1}^{T}\frac{\max(r_t-p_t,0)}{\max(r_t,1)},\label{eq:thu}
+\end{equation}
+$\Theta_O$ likewise with $\max(p_t-r_t,0)$,
+the share $T_U$ of under-provisioned periods, pod-minutes and, live, the share of requests that violate a 500\,ms latency
+SLO. $\Theta_U$ is the shortfall relative to the 70\,\% target, not a count of failed requests; the SLO measures the latter.
 
 \subsection{Statistical Analysis}
-\emph{Forecast accuracy (E1).} Two forecasters are compared with the Diebold--Mariano test~\cite{diebold1995} on
-the squared-error and the absolute-error loss differential. Its variance is the Newey--West (HAC) long-run~\cite{newey1987}
-variance with the Bartlett kernel and $L=\lfloor 4(n/100)^{2/9}\rfloor$ lags (13 for NASA, 14 for FIFA); a
-60-lag variant is reported as a robustness check.
+Forecast accuracy (E1) is compared with the Diebold--Mariano test~\cite{diebold1995} with a Newey--West~\cite{newey1987}
+variance. Simulated metrics are averages over autocorrelated minutes, so two scalers are compared by the paired difference
+of their per-minute contributions, with a 95\,\% moving-block bootstrap interval~\cite{kunsch1989,efron1979,politis1994} of
+10{,}000 resamples and block length 30\,min; the automatic length of Politis and White~\cite{politis2004,patton2009} and
+lengths of 15 and 60\,min change no conclusion. $p$-values are Holm-adjusted~\cite{holm1979}. Live runs are repeated with
+three to five load-generator seeds and compared by paired $t$ intervals.
 
-\emph{Simulated scaling (E3).} Simulated scaling metrics are deterministic for a given trace, but they are
-averages over autocorrelated minutes. We compare two scalers by the paired difference of their per-minute
-contributions and estimate a 95\,\% confidence interval with a moving-block bootstrap~\cite{kunsch1989}, an
-extension of the bootstrap~\cite{efron1979} to dependent data (see also the stationary
-bootstrap~\cite{politis1994}), with 10{,}000 resamples. The block length $\ell$ is chosen per comparison by the
-automatic rule of Politis and White~\cite{politis2004} (with the correction of~\cite{patton2009}); we report
-$\ell\in\{15,30,60\}$ minutes as a sensitivity check and $\ell=30$ in the main tables. Two-sided bootstrap
-$p$-values of the 28 comparisons in Table~\ref{tab:boot} (four scenarios $\times$ seven pairs) are adjusted with the
-Holm procedure~\cite{holm1979}; a difference is called significant when the Holm-adjusted $p<0.05$.
-
-\emph{Equivalence.} A difference that is not significant is not evidence of equality. Where we claim that two scalers
-or forecasters are \emph{equivalent}, we use two one-sided tests (TOST)~\cite{schuirmann1987}: at the 5\,\% level, two
-means are equivalent within a margin $\delta$ if the 90\,\% confidence interval of their paired difference lies inside
-$(-\delta,+\delta)$. We use $\delta=1$\,pp of $\Theta_U$, i.e.\ a mean capacity shortfall of one hundredth of the demand, which is smaller than the difference between any two live seeds of the HPA. The margin was chosen after the experiments, so we also report the
-smallest margin at which each comparison passes, and readers can apply their own. All other comparisons are worded as
-``no significant difference''.
-
-\emph{Live runs (E4).} Each autoscaler is repeated with three load-generator seeds. We report mean $\pm$ standard
-deviation and the paired (same-seed) differences with a $t$-based 95\,\% interval. With $n=3$ these intervals are
-wide; the live runs test feasibility and direction, and they are checked against the simulator in
-Section~\ref{sec:fidelity}.
+\emph{Equivalence.} Where we call two scalers equivalent, we use two one-sided tests (TOST)~\cite{schuirmann1987}: the
+90\,\% interval of the paired difference lies inside $(-\delta,+\delta)$. We use $\delta=1$\,pp of $\Theta_U$, justified by
+two criteria that do not depend on the intervals: the HPA's own tolerance band ignores shortfalls of up to 9\,\% of demand
+in a period ($|\rho_t-1|\le0.1$), so 1\,pp is a ninth of what the controller itself treats as no difference; and it is
+about twice the seed-to-seed standard deviation of one scaler's live $\Theta_U$ (0.5--0.6\,pp), the smallest difference
+that three to five runs can resolve. The margin was fixed after the first live runs, so we report every comparison at
+$\delta=0.5$ and 1\,pp (Section~\ref{sec:e4}).
 
 \subsection{Experimental Setup}\label{sec:setup}
-Table~\ref{tab:env} lists the hardware and software environment.
-\begin{table*}[!t]\centering
-\caption{Hardware and software environment.}\label{tab:env}
-\small
-\begin{tabularx}{\textwidth}{@{}lL@{}}\toprule
-Host & Laptop, Intel Core i5-1035G1 (4 cores / 8 threads, 1.0--3.6\,GHz), 15\,GB RAM, no GPU; Fedora Linux 45, kernel 7.2.15 (fixed-clock runs: 7.3.9) \\
-Container runtime & Docker 29.9.3 (fixed-clock runs: 29.10.2; cgroup v2); CPU budgets enforced with the CFS quota (\texttt{--cpus} / \texttt{limits.cpu}) \\
-Kubernetes & kind v0.27.0, single node, Kubernetes v1.32.2; HPA sync period 15\,s; metrics-server 0.7.2 (15\,s resolution) \\
-Autoscaling & KEDA 2.16.1 (external scaler, gRPC); Prometheus 3.2.1 (5\,s scrape) \\
-Python & 3.11; prophet 1.5.0 (cmdstanpy 1.3.0), tensorflow-cpu 2.21.0, keras 3.15.1, numpy 2.4.6, pandas 3.0.6, grpcio 1.84.0 \\
-Seeds & 42 for model training; load-generator seeds 1, 2, 3; the simulator is deterministic \\
-\bottomrule\end{tabularx}
-\end{table*}
-
-The parameters of each experiment are as follows.
-\begin{itemize}
-\item \textbf{Training.} Prophet--LSTM is trained on the first 70\,\% of each trace (NASA 56{,}977\,min, FIFA
-      87{,}709\,min) for at most 20 epochs with early stopping (patience 5), batch size 16 and Adam. Early stopping
-      halted after 6 (NASA) and 16 (FIFA) epochs; training took 205\,s and 397\,s on 8 threads.
-\item \textbf{E2.} 30 decisions per configuration, paced at one per second, on consecutive minutes of the
-      \texttt{bursty} scenario with 1500 minutes of history. CPU limits are 100m, 250m, 500m, 1000m and unlimited; the hybrid and persistence were also run at 50m and 25m.
-\item \textbf{E2, repeated starts.} Ten fresh containers per configuration, each with one cold start and five decisions paced at
-      15\,s or at 60\,s, for the hybrid at 25m--1000m (both pacings) and for persistence and the boosted trees at 100m (15\,s); the first 60\,s start at 100m makes 30 decisions.
-\item \textbf{E2, miss policies.} 60 control periods of 15\,s per run for the hybrid at 50m, 100m and 250m under \emph{kill} and \emph{abandon}. The deadline
-      is the configuration's median latency in E2 (5.0, 2.65 and 0.95\,s), so that about half of the forecasts would be late. A further pair
-      of runs at 50m sets $P=D=5$\,s, where one forecast takes about a whole period. In these and the repeated starts up to five containers ran at the same time, with at most
-      1.8 cores of CPU limits in total on the 8 hardware threads.
-\item \textbf{E3.} One step is one minute ($P=60$\,s). Pod capacity is normalised so that each scenario's peak
-      needs 10 pods at the 70\,\% target. Pod start-up delay is 0 (main results) or 1 step (sensitivity).
-\item \textbf{E4.} The \texttt{bursty} slice 18:50--20:30 of 7 July 1998 (100 trace minutes, 27.1k$\to$137.6k
-      req/min) is replayed at 15\,s per trace minute and scaled so that the peak needs 10 pods. Each workload pod
-      has a CPU request of 100m and a limit of 200m. Calibration gave $C\approx4.0$\,req/s, so the target is
-      $0.7C=2.8$\,req/s per pod. The HPA target is 70\,\% CPU; KEDA's target is 2800 milli-req/s per pod. The
-      control period is 15\,s, the scale-down stabilisation 75\,s, the scaler deadline $D=P=15$\,s and the latency
-      SLO 500\,ms. Runs are executed sequentially.
-\item \textbf{E4, real-time check.} The 30-minute flash-crowd onset (18:50--19:20) is replayed at 60\,s per trace
-      minute (real time: control period, deadline and Prometheus rate window 60\,s, scale-down stabilisation
-      300\,s) and, with the same seed, at 15\,s per trace minute, for the HPA, persistence@100m and the hybrid@100m.
-\item \textbf{E4, fixed clock.} Turbo is disabled and the CPU is held at its 1.0\,GHz base clock, and the pod capacity $C$ is
-      measured on one pod immediately before every run; the target and the load scale follow from it. The 30-minute
-      onset is replayed at 15\,s per trace minute for the HPA, persistence@100m and the hybrid@100m with three seeds, and
-      a NASA slice (\texttt{diurnal}, 22 August 1995, 08:00--08:30) with one seed for the HPA, persistence@100m and the hybrid@500m.
-      The onset is also replayed in real time, with the settings of the real-time check, with five seeds for the same three
-      scalers. Six further runs at 15\,s per trace minute (seed 1) run the hybrid once under \emph{kill} and once under \emph{abandon} at each of
-      100m, 50m and 250m. At 100m the deadline is 3.79\,s, its median latency in the first fixed-clock run; at 50m and 250m it is the E2 median
-      scaled by the same live-to-offline ratio of 1.43 (7.15 and 1.36\,s).
-\item \textbf{Host monitoring.} During the real-time check and the fixed-clock runs, host CPU utilisation, mean and minimum core clock,
-      maximum thermal-zone temperature and load-generator CPU are sampled every 2\,s, and the CPU and memory of
-      KEDA, Prometheus, metrics-server, the control plane and the scaler (\texttt{kubectl top}) every 15\,s.
-\item \textbf{E6.} Tuned LSTM: Adam, batch 256, at most 30 epochs, early stopping on the last 20\,\% of the
-      training split (patience 4), seed 42; direct AR(10) per horizon fitted by least squares on the training split. Boosted trees: 300 iterations
-      at most, learning rate 0.05, early stopping on a random 10\,\% of the training split.
-\item \textbf{E6, re-fitting.} The hybrid is moved through the 26 test days of WorldCup98 and re-fitted never, every 7
-      days or every day, on the last 7 days or on all data so far. A re-fit is a new Prophet fit plus one
-      warm-started LSTM epoch. Every day is scored as its own scenario (its peak needs 10 pods), and the 95\,\%
-      intervals resample days.
-\end{itemize}
+All experiments run on one laptop (Intel Core i5-1035G1, 4 cores/8 threads, 1.0--3.6\,GHz, 15\,GB RAM, Fedora 45), with
+Docker 29 (cgroup v2), kind 0.27 with Kubernetes 1.32 (HPA sync 15\,s), KEDA 2.16.1, Prometheus 3.2.1, Python 3.11,
+prophet 1.5.0 and tensorflow-cpu 2.21. Prophet--LSTM is trained for at most 20 epochs with early stopping (6 on NASA,
+16 on FIFA). \textbf{E2} makes 30 decisions per configuration at one per second on the \texttt{bursty} history, and is
+repeated with ten fresh containers per budget at 15\,s and 60\,s pacing. \textbf{E3} steps once per minute; pod capacity
+is set so that each scenario's peak needs 10 pods. \textbf{E4} replays the \texttt{bursty} slice 18:50--20:30 at 15\,s per
+trace minute (control period 15\,s, stabilisation 75\,s, $D=P$), scaled so that the peak needs 10 pods; each work pod
+requests 100m and is limited to 200m. The \emph{fixed-clock} runs hold the CPU at its 1.0\,GHz base clock and measure $C$ on
+one pod before every run; they replay the 30-minute onset (18:50--19:20) at 15\,s per trace minute (three seeds) and in real
+time (60\,s periods and rate window, 300\,s stabilisation; five seeds), and a NASA \texttt{diurnal} slice (one seed). Host
+CPU, clock and temperature are logged every 2\,s.
 
 %=====================================================================
 \section{Results}\label{sec:results}
-The results are organised by research question. All numbers, tables and figures are generated by scripts in the
-public repository (see \emph{Data and code availability}).
-
 \subsection{RQ1: Forecast Validity (E1)}
-\begin{figure*}[!t]\centering
-\includegraphics[width=0.95\textwidth]{fig_e1_causal_vs_leaky.pdf}
-\caption{One-step-ahead RMSE relative to persistence on the full test splits (log scale). The hatched bar uses
-the base paper's mis-aligned evaluation.}\label{fig:e1}
-\end{figure*}
 \begin{table}[!t]\centering
-\caption{E1: $t{+}1$ accuracy in raw requests/minute (NASA 24{,}419 and FIFA 37{,}591 test minutes).}\label{tab:e1}
-\small
+\caption{E1: $t{+}1$ accuracy in raw requests/minute (NASA 24{,}419 and FIFA 37{,}591 test minutes). Bold: best causal forecaster.}\label{tab:e1}
+\scriptsize
 \fitwidth{\input{C4_tables/e1_accuracy.tex}}
 \end{table}
 
-\paragraph{Leakage inflates accuracy by 40--43\,\%} Table~\ref{tab:e1} and Fig.~\ref{fig:e1} compare the causal and the leaky
-evaluation. The leaky evaluation, which writes the forecast for $t{+}1$
-into row $t$, under-states the hybrid's RMSE: 8.10 instead of 14.32 on NASA ($-43$\,\%; $R^2$ 0.897 vs.\ 0.679)
-and 564 instead of 944 on FIFA ($-40$\,\%). The leaky residual ``forecast'' correlates at 0.9997 (NASA) and 0.9996
-(FIFA) with the residual of the \emph{same} row, i.e.\ it is a copy of the value being predicted.
+\paragraph{Leakage inflates accuracy by 40--43\,\%} The leaky evaluation (Table~\ref{tab:e1}) under-states the hybrid's
+RMSE: 8.10 instead of 14.32 on NASA ($-43$\,\%; $R^2$ 0.897 vs.\ 0.679) and 564 instead of 944 on FIFA ($-40$\,\%). Its
+residual ``forecast'' correlates at 0.9997 with the residual of the same row, i.e.\ it copies the value being predicted.
 
-\paragraph{Causal ranking} On NASA the causal hybrid beats Prophet and persistence (RMSE $-13$\,\%), ties a
-5-minute moving average (14.32 vs.\ 14.32) and is beaten by AR(10) (13.58). On FIFA it is 24\,\% \emph{worse}
-than persistence (944 vs.\ 763). Prophet alone explains almost none of the FIFA variance ($R^2=0.02$), because the
-flat-growth seasonal model cannot represent match-driven flash crowds.
-The hybrid's published accuracy advantage is therefore an artefact of the evaluation.
+\paragraph{Causal ranking} On NASA the causal hybrid beats persistence (RMSE $-13$\,\%) but ties the moving average and is
+beaten by AR(10); on FIFA it is 24\,\% \emph{worse} than persistence. Prophet alone explains almost none of the FIFA variance
+($R^2=0.02$). In Diebold--Mariano tests AR(10) is significantly more accurate than every other forecaster on NASA
+($p<0.001$), and on FIFA the hybrid is significantly worse than persistence and AR(10) ($p<0.001$). On FIFA AR(10) has a
+lower squared error than persistence ($p=0.02$), but their absolute errors are equivalent within 0.7\,\% of persistence's MAE.
 
-\paragraph{Significance (Table~\ref{tab:dm})} On NASA, AR(10) is significantly more accurate than every other
-forecaster under both losses (DM $\le -14.9$, $p<0.001$), and the hybrid is significantly better than persistence
-but not than the moving average (squared error $p=0.97$; the moving average even has the lower absolute error,
-$p=0.02$). On FIFA, the hybrid is significantly \emph{worse} than persistence and AR(10) under both losses
-($p<0.001$). AR(10) and persistence differ only in the large errors: AR(10) has the lower squared error ($p=0.02$;
-$p=0.05$ with a 60-lag HAC window), but the two have the same absolute error (MAE 374.6 vs.\ 374.3, $p=0.85$;
-median absolute error 225 vs.\ 220). On FIFA AR(10) is therefore the more accurate of the two under squared error, through the largest steps, while in
-absolute error the two are equivalent within 0.7\,\% of persistence's MAE (TOST, 90\,\% interval $[-0.55,+0.70]$\,\%).
-The conclusions below do not depend on which of the two is ranked first.
-
-\begin{table}[!t]\centering
-\caption{Diebold--Mariano tests for E1 (Newey--West variance). DM is computed on loss(A) $-$ loss(B) for squared (SE)
-and absolute (AE) errors: negative values favour A.}\label{tab:dm}
-\scriptsize
-\fitwidth{\input{C4_tables/e6_dm.tex}}
-\end{table}
-
-\finding{1}{The published accuracy gain is an artefact of the leaky evaluation. Under a causal protocol the hybrid
-is significantly less accurate than AR(10) on both traces and less accurate than persistence on WorldCup98.}
+\finding{1}{The published accuracy gain is an artefact of the leaky evaluation. Under a causal protocol the hybrid is
+significantly less accurate than AR(10) on both traces and than persistence on WorldCup98.}
 
 \subsection{RQ2: Controller Cost and Timeliness (E2, E5)}\label{sec:rq2}
 \begin{figure*}[!t]\centering
-\includegraphics[width=0.95\textwidth]{fig_e2_overhead.pdf}
-\caption{E2: p95 per-decision latency, cold start and CPU per decision as a function of the scaler's CPU limit
-(FIFA models, log scales; one cold start per point, repeated starts in Table~\ref{tab:cold}). Dotted lines: control periods of 15/30/60\,s.}\label{fig:e2}
+\includegraphics[width=0.9\textwidth]{fig_e2_overhead.pdf}
+\caption{E2: p95 per-decision latency, cold start and CPU per decision as a function of the scaler's CPU limit (FIFA models,
+log scales; one cold start per point, repeated starts in Table~\ref{tab:cold}). Dotted lines: control periods of 15/30/60\,s.}\label{fig:e2}
 \end{figure*}
-\paragraph{Per-decision inference fits every budget} Fig.~\ref{fig:e2} shows the controller-side cost as a function of the
-CPU limit. Even at 100m, the as-released hybrid needs 266\,ms of CPU
-and 2.65\,s of wall time per decision (p95 2.86\,s), less than 20\,\% of a 15\,s period. At 50m the p95 is
-5.3\,s, and even at 25m (a fortieth of a core) it is 9.5\,s, still below the 15\,s period. No forecaster misses a
-deadline equal to the control period ($P\in\{15,30,60\}$\,s) at any budget.
-
-\paragraph{Throttling inflates CPU cost} Under tight quotas the same forecast costs more CPU (hybrid: 157\,ms
-unlimited vs.\ 266\,ms at 100m), and 100\,\% of CFS periods are throttled at 100m. TensorFlow and Stan create
-thread pools sized to the host's cores, and those threads contend inside a 10\,\% quota.
-
-\paragraph{The binding costs are cold start, memory and re-fitting}
-\begin{itemize}
-\item \textbf{Cold start.} Import, model load and first call take a median of 252\,s at 100m over ten starts (p95 271\,s, i.e.\ 17--18 control periods of 15\,s),
-      98\,s at 250m and 47\,s at 500m, rising to 511\,s at 50m and 907\,s at 25m (Table~\ref{tab:cold}), against 30\,s for persistence at 100m. The spread between starts is small: the
-      p95 is at most 9\,\% above the median at every limit.
-\item \textbf{Memory.} The hybrid's resident set is $\approx$\,700\,MB, against 170\,MB for Prophet and 90\,MB for
-      the light models, independent of the CPU limit.
-\item \textbf{Re-fitting} (7-day window, FIFA). Re-fitting Prophet on 7 days takes 64\,s at 100m and one LSTM
-      epoch takes 136\,s. A full re-training (6--16 epochs in E1) would take 14--36\,min of controller time, so
-      periodic re-training cannot share the controller's budget.
-\end{itemize}
-
-\paragraph{Realistic pacing does not change the cost} E2 paces its decisions at one per second. At the real control periods the hybrid is
-not slower (Table~\ref{tab:cold}): from 25m to 1000m the median latency at 60\,s pacing is at most 2\,\% above that at 15\,s pacing. At 100m
-it is 2.40\,s at both, against 2.65\,s at 1\,s, and the CPU time per decision is 242--247\,ms against 265\,ms. At 250m--1000m the 60\,s starts
-were even 14--44\,\% faster, but at 250m and 500m their cold starts, which the pacing cannot affect, were also 21--34\,\% shorter, so we attribute
-this to the host during the two batches rather than to the pacing. The conclusions from E2 therefore hold at the control period that a deployment would use.
-
-\paragraph{A compact learned forecaster is much cheaper} At 100m the boosted trees need 3.5\,ms of CPU per decision, about a seventieth of
-the hybrid's 242\,ms, 180\,MB of memory and a cold start of 87\,s. The 252\,s and 0.7\,GB above are therefore costs of
-Prophet--LSTM on Stan and TensorFlow, not of learned forecasters in general.
-
 \begin{table}[!t]\centering
-\caption{E2 with repeated cold starts and realistic pacing (FIFA models). Each start is a fresh container; latency and CPU are pooled over
-the decisions of all starts (five per start; 30 for the first 60\,s start at 100m); RSS: median resident memory.}\label{tab:cold}
+\caption{E2 with repeated cold starts and realistic pacing (FIFA models). Each start is a fresh container; latency and CPU are
+pooled over five decisions per start (30 for the first 60\,s start at 100m); RSS: median resident memory.}\label{tab:cold}
 \scriptsize\setlength{\tabcolsep}{3pt}
 \fitwidth{\input{C4_tables/e7_cold.tex}}
 \end{table}
 
-\paragraph{Re-fitting is needed on non-stationary load} Fig.~\ref{fig:stale} tracks the daily RMSE of the models
-trained once on the first 70\,\% across the whole test split. AR(10) is stable on both traces (daily RMSE
-0.81--0.84 of persistence on NASA and 0.89--1.02 on FIFA, no significant trend). The hybrid is stable on NASA
-(0.87 in the first half of the split, 0.89 in the second; Spearman $\rho=0.13$, $p=0.61$) but degrades steadily on
-FIFA, from 1.15$\times$ persistence's RMSE in the first 13 days to 2.04$\times$ in the last 13 ($\rho=0.75$,
-$p<0.001$), as Prophet's seasonal component drifts away from the tournament's changing traffic level.
+\paragraph{Inference fits every budget; cold start, memory and re-fitting do not} At 100m the as-released hybrid needs
+266\,ms of CPU and 2.65\,s of wall time per decision (Fig.~\ref{fig:e2}), and even at 25m its p95 latency (9.5\,s) stays
+below a 15\,s period, so no forecaster misses a deadline equal to the period at any budget. Throttling inflates the CPU per
+decision (157\,ms unlimited vs.\ 266\,ms at 100m), because TensorFlow and Stan size their thread pools to the host. The
+binding costs lie elsewhere (Table~\ref{tab:cold}): cold start takes a median of 252\,s at 100m over ten starts (17--18
+periods of 15\,s), 511\,s at 50m and 907\,s at 25m, against 30\,s for persistence, with the p95 at most 9\,\% above the median;
+the hybrid holds about 700\,MB against 90\,MB for the light models; and a full re-training would take 14--36\,min of a 100m
+controller's quota. Pacing decisions at 15 or 60\,s instead of 1\,s does not make them more expensive (2.40\,s at 100m at
+both). Removing Prophet's unused uncertainty sampling cuts the CPU per decision by 50--64\,\% with identical forecasts, and
+boosted trees need 3.5\,ms, 180\,MB and an 87\,s cold start: the cost belongs to Prophet--LSTM on Stan and TensorFlow, not to
+learned forecasters in general.
 
-\paragraph{Periodic re-fitting repairs provisioning, not accuracy} Table~\ref{tab:refit} replays the 26 FIFA test days
-with four re-fitting schedules. Left alone, the hybrid's mean daily $\Theta_U$ is 3.88\,\% against 0.62\,\% for
-persistence, and 28.8\,\% at $h=5$. Every schedule lowers its mean $\Theta_U$ (not significantly for daily re-fits on all data), but none makes it more accurate than persistence (RMSE 1.20--2.01$\times$ at
-$h=1$). The only schedule that beats persistence in $\Theta_U$, a weekly re-fit on the last 7 days at $h=1$ ($-0.25$\,pp
-[$-0.40$, $-0.09$]), does so with 10\,\% more pods, a higher $\Theta_O$ (33.0 vs.\ 24.1\,\%) and a larger RMSE than without
-re-fitting (1.62 vs.\ 1.24$\times$): its errors are over-forecasts. Re-fitting daily is not better than weekly, and
-re-fitting on all data keeps the RMSE lower but still under-provisions more than persistence. At $h=5$ no schedule beats persistence. AR(10) needs no re-fitting over the same
-period. One re-fit uses 7--9\,s of CPU on 7 days of data and 60\,s on the full history. At a 100m budget that is at
-least 70\,s and 10\,min of the controller's entire quota, and 200\,s was measured for the 7-day re-fit
-because of throttling, so re-fitting has to run outside the controller, for example as a scheduled Job with its own resources.
+\paragraph{The hybrid needs re-fitting, which repairs provisioning, not accuracy} Fitted once, AR(10) stays stable over the
+test split, but the hybrid degrades on FIFA from 1.15 to 2.04 times persistence's RMSE (Spearman $\rho=0.75$, $p<0.001$). Over
+the 26 FIFA test days, the hybrid's mean daily $\Theta_U$ is 3.88\,\% against 0.62\,\% for persistence. Weekly or daily
+re-fitting lowers it, but no schedule makes the hybrid more accurate than persistence (RMSE 1.20--2.01$\times$), and the
+only schedule that beats persistence in $\Theta_U$ ($-0.25$\,pp [$-0.40$, $-0.09$]) does so by over-forecasting, with
+10\,\% more pods. One re-fit takes 70\,s to 10\,min of a 100m controller's entire quota, so it must run as a separate Job.
 
-\begin{table*}[!t]\centering
-\caption{Periodic re-fitting on the WorldCup98 test split (26 days, each scored as its own scenario; means over days). RMSE is relative to
-persistence; CPU: CPU time of one re-fit without a CPU limit; $\Delta\Theta_U$: paired difference from
-persistence (pp) with a 95\,\% bootstrap interval over days.}\label{tab:refit}
-\scriptsize
-\fitwidth{\input{C4_tables/e7_refit.tex}}
-\end{table*}
+\paragraph{Deadlines below about 2\,s bind} Because no forecast was late at $D=P$, we asked at which deadline the budget
+starts to bind (Fig.~\ref{fig:deadline}). At 100m the released hybrid misses every deadline of 2\,s or less and the optimised
+one 40\,\% at $D=1$\,s; at 50m the miss region extends to 3\,s and at 25m to 5\,s, and 1\,s deadlines are met only from 500m
+on. AR(10) and persistence answer in under 1\,ms at every budget. A controller that needs sub-period decisions, for example to
+leave time for actuation or to serve several workloads in turn, therefore needs 250--500m per hybrid forecaster.
 
 \begin{figure*}[!t]\centering
-\includegraphics[width=0.75\textwidth]{fig_e6_staleness.pdf}
-\caption{Model staleness: daily RMSE of forecasters fitted once on the training split, relative to persistence,
-across the chronological test split (days with fewer than 720 observed minutes are omitted).}\label{fig:stale}
+\includegraphics[width=0.85\textwidth]{fig_e5_deadline.pdf}
+\caption{E5: share of late forecasts as a function of the decision deadline $D$, per CPU limit (30 measured decisions per
+configuration).}\label{fig:deadline}
 \end{figure*}
 
-\paragraph{Implementation dominates model cost} Removing Prophet's uncertainty sampling, which the point
-forecast does not use, and calling the LSTM directly reduces the hybrid's CPU per decision by 50--64\,\% (266 to
-98\,ms at 100m) with identical forecasts.
-
-\paragraph{Deadline sensitivity}\label{sec:deadline} Because no forecast was late at $D=P$, we asked at which deadline the budget starts to bind
-(Figure~\ref{fig:deadline}). At 100m, the as-released hybrid misses \emph{every}
-deadline of 2\,s or less, and the optimised hybrid misses 40\,\% at $D=1$\,s. At 250m, the released hybrid
-misses 17\,\% at 1\,s; at 500m and above, deadlines of 1\,s are met. Below 100m the miss region widens: at 50m
-the released hybrid misses every deadline up to 3\,s, and at 25m every deadline up to 5\,s. AR(10) and persistence answer in under 1\,ms
-at every budget. A deployment that needs sub-period decisions (for example a 1--2\,s deadline to leave time for
-actuation, or a controller that serves many workloads sequentially) therefore needs at least 250--500m per
-hybrid forecaster, whereas the lightweight forecasters fit in any budget.
-
-\paragraph{What a miss costs depends on the miss policy} Table~\ref{tab:miss} compares the two policies at deadlines that about half of the
-forecasts would miss. Under \emph{kill} every miss starts a new cold start, so the scaler spends 82--100\,\% of the 60 periods on the
-fallback, uses 81--100\,\% of its CPU quota for re-loading the model and delivers one forecast in 60 periods at 100m and none at 50m. A new worker can also miss its
-first deadline and be killed again. Under \emph{abandon} the fallback share is 28\,\% at 100m, 38\,\% at 250m and 73\,\% at 50m, with no
-restart, and the worker uses 6--36\,\% of the quota. Misses can follow one another, however: the longest fallback lasted 3 periods at 100m, 5 at 250m and 17 at 50m (45\,s, 75\,s and 255\,s).
-
-\emph{Abandon} cannot create capacity. With $P=D=5$\,s at 50m a forecast needs about a whole period, late work runs into the next
-period, and the worker uses 95\,\% of its quota. No queue builds up, because only one request is outstanding, but 83\,\% of the periods
-still fall back, for up to 16 in a row. \emph{Abandon} is thus the better policy at every budget that we tested, but it only
-helps if the median latency is clearly below the deadline. Each row is one run of one worker, so small differences between rows should not be interpreted.
-
-\paragraph{The live cluster shows the same} With the hybrid@100m at the fixed clock and $D=3.79$\,s, its median latency,
-\emph{abandon} missed the deadline in 15 of 30 periods, for at most 3 in a row (45\,s), and never restarted the worker. Under
-\emph{kill} the first forecast missed, the new worker needed 10 periods (150\,s) before it could answer, and its first answer missed
-again. This happened three times, so all 30 periods published the fallback. $\Theta_U$ was 3.9\,\% under \emph{abandon} and 4.2\,\% under
-\emph{kill}, slightly above the 2.5--3.7\,\% of the three hybrid runs without a binding deadline (Table~\ref{tab:calibrated}), and SLO
-violations were 4.8 and 6.8\,\%. At 50m and 250m the deadline was the E2 median scaled by the same ratio (7.15 and 1.36\,s). Under CFS,
-however, the latency is close to the forecast's CPU time (about 360\,ms at 1.0\,GHz) divided by the limit, i.e.\ 7.2\,s at 50m and 1.4\,s at
-250m with little spread, so both deadlines lay just below the typical latency. \emph{Abandon} missed 30 of 30 periods at 50m and 29 of 30 at
-250m, again without a restart. Under \emph{kill} a new worker needed about 22 periods (330\,s) at 50m and 3--4 periods (45--60\,s) at 250m
-before it answered, and each answer missed again, so both runs published only the fallback. The five runs that (almost) only published the
-fallback had $\Theta_U$ of 4.2--7.2\,\% and SLO violations of 6.1--7.2\,\%, so single live runs differ by up to 3\,pp for reasons other than
-the policy. A deadline near the median latency is also fragile: under CFS a change of $D$ by a few per cent moves the miss share from almost
-none to almost all. With one run per policy and budget this confirms the mechanism of Table~\ref{tab:miss} but does not rank the
-policies by provisioning.
-
 \begin{table}[!t]\centering
-\caption{E2: miss policies over 60 control periods of length $P$ with deadline $D$ (Prophet--LSTM as released). Late answer: the forecast
-missed $D$; no worker: periods in a cold start or still occupied by an abandoned request; fallback: share of periods that published the persistence value;
-longest: longest run of such periods; quota used and throttled: CPU time over the limit, and throttled CFS periods.}\label{tab:miss}
+\caption{E2: miss policies over 60 control periods of length $P$ with deadline $D$ (hybrid as released). Late: the forecast
+missed $D$; no worker: periods in a cold start or occupied by an abandoned request; fallback: share of periods that published
+persistence (bold: the lower); longest: longest run of fallback periods; quota and throttled CFS periods in \%.}\label{tab:miss}
 \scriptsize\setlength{\tabcolsep}{3pt}
 \fitwidth{\input{C4_tables/e7_miss.tex}}
 \end{table}
 
-\begin{figure*}[!t]\centering
-\includegraphics[width=0.95\textwidth]{fig_e5_deadline.pdf}
-\caption{E5: share of late forecasts as a function of the decision deadline $D$, per CPU limit (30 measured
-decisions per configuration).}\label{fig:deadline}
-\end{figure*}
+\paragraph{What a miss costs depends on the miss policy} At deadlines that about half of the forecasts miss
+(Table~\ref{tab:miss}), \emph{kill} turns every miss into a new cold start: the scaler spends 82--100\,\% of the periods on the
+fallback and 81--100\,\% of its quota on re-loading the model. \emph{Abandon} falls back in 28--73\,\% of the periods without a
+restart, but misses can follow one another (up to 17 periods at 50m), and when a forecast takes a whole period ($P=D=5$\,s)
+83\,\% still fall back: abandoning helps only if the median latency is clearly below the deadline. Live at 100m with the clock
+fixed and $D=3.79$\,s, the median latency, \emph{abandon} missed 15 of 30 periods (at most 3 in a row) without a restart,
+while under \emph{kill} each new worker needed 10 periods (150\,s) and its first answer missed again, so all 30 periods fell
+back. This confirms the mechanism; with one run per policy it does not rank the policies by provisioning. \emph{Saturation
+note:} live runs at 50m and 250m used deadlines scaled from E2 (7.15 and 1.36\,s) that turned out to lie just below the
+CFS latency floor (CPU time of about 360\,ms divided by the limit, 7.2 and 1.4\,s), so both policies fell back in at least 29 of
+30 periods; they test saturation, not the 50\,\% regime, and show only that a \emph{kill} restart grows from 3--4 periods at
+250m to about 22 at 50m.
 
-\finding{2}{Steady-state inference fits every CPU budget down to 25m at a 15\,s period. The binding costs are cold
-start (median 252\,s at 100m), about 0.7\,GB of memory and re-fitting. Where the deadline binds, killing the late worker leaves the controller on the fallback for 82--100\,\% of the time, abandoning the answer for 28--83\,\%. Live at 100m, \emph{kill} fell back in every period, \emph{abandon} in half of them. At 50m and 250m, with $D$ just below the typical latency, both fell back in at least 29 of 30 periods, and each \emph{kill} restart took 3--22 periods.}
+\finding{2}{Steady-state inference fits every CPU budget down to 25m at a 15\,s period. The binding costs are cold start
+(252\,s at 100m), about 0.7\,GB of memory and re-fitting. Where the deadline binds, \emph{abandon} with one outstanding request
+falls back far less often than \emph{kill}.}
 
 \subsection{RQ3: Scaling Benefit in Simulation (E3, E5)}
+\begin{table*}[!t]\centering
+\caption{E3: provisioning under the shared replica policy (start-up delay 0; $\Theta_U$, $\Theta_O$ in \%; pods: mean ready
+pods). $\Delta\Theta_U$: paired difference from persistence with a 95\,\% moving-block bootstrap interval (block 30\,min,
+10{,}000 resamples) and Holm-adjusted $p$ over 28 comparisons. Bold: significantly better than persistence.}\label{tab:sim}
+\scriptsize
+\input{C4_tables/e7_sim_compact.tex}
+\end{table*}
+
 \begin{figure*}[!t]\centering
-\includegraphics[width=0.95\textwidth]{fig_e3_sim_timeseries.pdf}
-\caption{E3: ready pods under the shared replica policy for HPA, the causal hybrid and the leaky hybrid
-(\texttt{bursty} and \texttt{ramp}). Grey: pods needed by the demand at the 70\,\% target.}\label{fig:e3ts}
+\includegraphics[width=0.9\textwidth]{fig_e3_sim_timeseries.pdf}
+\caption{E3: ready pods under the shared replica policy for the HPA, the causal hybrid and the leaky hybrid (\texttt{bursty} and
+\texttt{ramp}). Grey: pods needed by the demand at the 70\,\% target.}\label{fig:e3ts}
 \end{figure*}
-\begin{table*}[!t]\centering
-\caption{E3: provisioning metrics under the shared replica policy \eqref{eq:rho}--\eqref{eq:stab} (start-up delay
-0). sat.: share of minutes in which demand exceeded the pods' full capacity $NC$. Oracle: true $y_{t+1}$.}\label{tab:e3}
-\scriptsize
-\input{C4_tables/e3_scaling.tex}
-\end{table*}
-\begin{table*}[!t]\centering
-\caption{E5: paired difference in $\Theta_U$ (percentage points) with 95\,\% moving-block bootstrap confidence
-intervals (block 30\,min, 2000 resamples; block-length sensitivity and Holm-adjusted $p$ in Table~\ref{tab:robust}).
-Negative values favour the row's scaler. Under the shared policy the HPA and persistence coincide, so both
-columns are identical. Last column: share of minutes in which the scaler provisions exactly as many pods as the
-persistence scaler.}\label{tab:boot}
-\scriptsize
-\fitwidth{\input{C4_tables/e5_bootstrap.tex}}
-\end{table*}
 
-\paragraph{Under one policy, the CPU HPA and persistence are the same scaler} In all four scenarios the HPA and the
-persistence scaler provision the same number of pods in 100\,\% of minutes (Table~\ref{tab:e3}), as
-Proposition~\ref{prop:hpa} predicts: in the simulator CPU is proportional to load and never reaches
-the pod limit of 200\,\% of the request (demand exceeds even 100\,\% of the pods' request in at most 2.4\,\% of
-minutes, column \emph{sat.}). Every comparison with the HPA below is therefore a comparison with persistence.
+\paragraph{Under one policy the CPU HPA and persistence are the same scaler} In all four scenarios the simulated HPA and
+persistence provision the same pods in every minute (Table~\ref{tab:sim}, Fig.~\ref{fig:e3ts}), as Proposition~\ref{prop:hpa} predicts, so every
+simulated comparison with the HPA is one with persistence.
 
-\paragraph{There is little for a $t{+}1$ forecast to gain on FIFA} An oracle that knows $y_{t+1}$ reduces
-$\Theta_U$ only from 1.43 to 1.09\,\% on \texttt{bursty} and from 0.84 to 0.66\,\% on \texttt{ramp}. With a
-one-minute control period and immediate start-up, the replica policy already follows the WorldCup98 load closely.
-On NASA the oracle's headroom is larger (2.31$\to$0.21\,\% on \texttt{steady}, 1.84$\to$0.19\,\% on
-\texttt{diurnal}), because the low, noisy load often crosses a pod boundary between two minutes.
+\paragraph{There is little to gain on FIFA, and the hybrid gains nothing} An oracle reduces $\Theta_U$ only from 1.43 to
+1.09\,\% on \texttt{bursty} and from 0.84 to 0.66\,\% on \texttt{ramp}: with a one-minute period the policy already follows
+the WorldCup98 load closely. The hybrid differs from persistence by $+0.16$ and $+0.23$\,pp, not significantly, requests the
+same pods in 90--92\,\% of minutes, and its forecast correlates at 0.999 with the last observed value. AR(10) is just as
+close to persistence.
 
-\paragraph{The hybrid adds nothing on FIFA} The hybrid differs from persistence by $+0.23$\,pp on \texttt{ramp}
-[$-0.15$, $+0.53$] and $+0.16$\,pp on \texttt{bursty} [$-0.30$, $+0.75$]: not significant, and pointing in
-persistence's favour (Table~\ref{tab:boot}; trajectories in Fig.~\ref{fig:e3ts}). It requests the same number of pods as persistence in 90\,\%
-(\texttt{ramp}) and 92\,\% (\texttt{bursty}) of minutes, and its forecast correlates at 0.999 with the last
-observed value. AR(10) is equally close to persistence (90--97\,\% identical minutes, differences $\le 0.2$\,pp).
+\paragraph{On NASA the hybrid helps on smooth load and hurts on the weekday cycle} On \texttt{steady} the hybrid is the only
+scaler that significantly beats persistence ($-0.55$\,pp, Holm $p=0.011$), capturing about a quarter of the oracle's
+headroom; on \texttt{diurnal} it is significantly worse ($+0.66$\,pp). Prophet alone misses the flash crowd entirely
+($\Theta_U=59$\,\%), the failure that the residual LSTM corrects. Driven by the leaky series, the hybrid would look
+1.2--2.0$\times$ better than it is, so leakage inflates scaling quality as well.
 
-\paragraph{On NASA the hybrid helps on smooth load and hurts on the weekday cycle} On \texttt{steady} the hybrid
-is the only scaler in Table~\ref{tab:e3} that significantly beats persistence ($-0.55$\,pp [$-0.85$, $-0.24$]; $\Theta_U$ 1.76 vs.\
-2.31\,\%), with 3\,\% fewer pod-minutes; it captures about a quarter of the oracle's headroom. On
-\texttt{diurnal} it is significantly \emph{worse} than persistence ($+0.66$\,pp [$+0.40$, $+0.93$]), although it
-uses 11\,\% fewer pod-minutes. AR(10) under-provisions more than persistence on both NASA scenarios ($+1.6$ to
-$+1.7$\,pp) while using 16--17\,\% fewer pods: its mean-reverting forecast trades under-provisioning for capacity.
-Both NASA effects of the hybrid remain significant after Holm correction for every block length
-(Section~\ref{sec:fidelity}).
+\finding{3}{Under one replica policy the CPU HPA and persistence provision identical pods. For one-minute-ahead scaling the
+hybrid adds nothing over persistence on WorldCup98, helps on smooth NASA load and hurts on the NASA weekday cycle.}
 
-\paragraph{Prophet alone is unsafe on bursty load} Prophet's seasonal forecast misses the semi-final flash crowd
-entirely: demand exceeds full capacity in 77\,\% of minutes and $\Theta_U=59$\,\% (+58\,pp vs.\ persistence,
-[+44, +77]). This is the failure mode that the residual LSTM corrects, and it is why the hybrid behaves like a
-last-value predictor on FIFA.
+\subsection{Live Kubernetes Comparison (E4)}\label{sec:e4}
+\paragraph{The budgeted hybrid works live, but cold start grows} Fig.~\ref{fig:e4} shows the live pod trajectories. In three seeds each at 100m and 500m with a free clock, no
+hybrid forecast was late and the scaler stayed within its limit (230\,ms CPU, 2.7\,s p95 per decision at 100m); its cold
+start inside the cluster was $356\pm25$\,s at 100m before the first forecast, measured before the scored window, and
+626--649\,s at the fixed 1.0\,GHz clock. Over the 100-minute slice its $\Theta_U$ was equivalent to persistence at the 1\,pp
+margin (0.93 vs.\ 0.78\,\%, TOST $p=0.040$), and Prophet alone collapsed again ($\Theta_U=78$\,\%).
 
-\paragraph{Leakage also inflates scaling quality} Driven by the leaky series, the hybrid looks 1.2--2.0$\times$
-better than its causal version ($\Theta_U$ 1.29 vs.\ 1.59\,\% on \texttt{bursty}; 0.87 vs.\ 1.76\,\% on
-\texttt{steady}), so an offline autoscaling evaluation built on the leaky forecasts would overstate the benefit
-too. With a one-step pod start-up delay all scalers degrade slightly and the ranking is unchanged.
-
-\finding{3}{Under one replica policy the CPU HPA and persistence provision identical pods. For one-minute-ahead
-scaling the hybrid adds nothing over persistence on WorldCup98, helps on smooth NASA load and hurts on the NASA
-weekday cycle.}
-
-\subsection{Live Kubernetes Comparison (E4; RQ2, RQ3)}\label{sec:e4}
 \begin{figure}[!t]\centering
 \includegraphics[width=\columnwidth]{fig_e4_live.pdf}
-\caption{E4: ready \texttt{work} pods during the live replay of the \texttt{bursty} slice on kind (seed 1).
-Grey: pods needed by the offered load at the 70\,\% target.}\label{fig:e4}
+\caption{E4: ready \texttt{work} pods during the live replay of the \texttt{bursty} slice on kind (seed 1, free clock). Grey:
+pods needed by the offered load at the 70\,\% target.}\label{fig:e4}
 \end{figure}
+
+\paragraph{Pods start quickly, and the monitoring stack is cheap} In 114 live scale-ups the new pods were ready 4.1\,s
+(median) after the replica count changed (p95 6.3\,s), less than half of the compressed 15\,s period, so compression does not
+hide a multi-period start-up delay. Mean host CPU stayed at 13--22\,\% and the load generator used about 2.5\,\% of the host, so
+neither competed for CPU. Request-rate scaling needs KEDA (4--6\,m CPU, 81--106\,MiB) and Prometheus (2--4\,m, 37--53\,MiB),
+against 3--4\,m and 25\,MiB for the metrics-server of the CPU HPA; the forecaster is the expensive part (680\,MiB for the hybrid
+scaler at 100m against 140\,MiB for persistence).
+
+\paragraph{The live HPA gap was a calibration effect} With a free clock the HPA's $\Theta_U$ was $21.1\pm7.9$\,\% against
+below 1.5\,\% for the request-rate scalers, but its SLO violations were only 0.74\,\%. The host logs explain why: the mean core
+clock varied from 1.18 to 1.90\,GHz between runs, and with it the CPU cost of a request, so a pod's true capacity was up to
+1.45 times the calibrated one. In a run whose pods' CPU was logged, scoring against the measured capacity lowers the HPA's $\Theta_U$ from 20.7 to
+0.6\,\%. With the
+clock fixed and $C$ measured before every run (Table~\ref{tab:calibrated}), capacity stayed within 6\,\% of its measured value,
+and the difference persistence$-$HPA shrinks to $-2.0$\,pp [$-6.7$, $+2.7$], not significant.
+
 \begin{table*}[!t]\centering
-\caption{E4 repetitions: mean $\pm$ standard deviation over load-generator seeds. Ready: time until the
-scaler's first forecast was available (cold start inside the cluster).}\label{tab:e4reps}
-\scriptsize
-\fitwidth{\input{C4_tables/e5_e4_reps.tex}}
-\end{table*}
-%E4REPS-BEGIN
-\paragraph{The budgeted hybrid works inside a live controller, even at 100m} Fig.~\ref{fig:e4} shows the live pod
-trajectories and Table~\ref{tab:e4reps} the repetitions. Across all six hybrid runs
-(three seeds at 100m and three at 500m) not a single forecast was late, and the scaler stayed within its CPU limit
-(230\,ms CPU and 2.7\,s p95 latency per decision at 100m, 194\,ms and 0.42\,s at 500m). The cost that
-the repetitions make visible is again cold start: inside the cluster the 100m scaler needed
-$356\pm25$\,s before its first forecast, against $56\pm7$\,s at 500m and $86\pm3$\,s for persistence at 100m
-(Table~\ref{tab:e4reps}). This time is measured \emph{before} the scored window: the orchestrator installs the
-scaler, waits until it reports ready, and only then starts the replay. All 100 decisions of every scored run
-came from the model (no late or fallback decision in any scored run, according to the scaler logs), so the live scaling metrics are warm-start
-metrics. In a deployment, the scaler would serve the persistence fallback for the whole cold start after every
-restart. The new runs log where this time goes. Of the hybrid's 394--400\,s at 100m, about 25\,s pass before the
-forecasting worker is spawned (container and gRPC-server start), and 361--367\,s are the worker's import, model load
-and first forecast, which use only 25\,s of CPU: the worker shares the 100m quota with the starting server process
-and runs at about 7\,\% of a core. Persistence spends 60\,s of wall time on 2.4\,s of CPU in the same phase. The offline E2 cold start (at 100m at most 275\,s for the hybrid and 31\,s for persistence in ten starts each) times the worker alone, without the container, the server and
-the competition for the quota, which explains why the in-cluster value (86\,s) is about three times larger.
-
-\paragraph{Request-rate scalers provision more than the HPA; the reason is the CPU signal} The HPA's
-$\Theta_U$ varies strongly across seeds (12.1, 27.1 and 24.0\,\%; mean $21.1\pm7.9$\,\%), while persistence and the
-hybrid stay below 1.5\,\% in every run (paired difference persistence$-$HPA $-20.3$\,pp, 95\,\% CI [$-40.1$,
-$-0.6$]). They use 35\,\% more pod-minutes for it (+196 [+62, +330]). Measured by requests, the difference is
-small: SLO violations are $0.74\pm0.32$\,\% for the HPA against $0.17\pm0.14$\,\% for persistence (paired $-0.57$\,pp
-[$-1.71$, $+0.57$]). Section~\ref{sec:fidelity} shows why. In these runs each request cost about 30\,\% less CPU
-than in the calibration, so the HPA kept its pods at 70\,\% of their true capacity (and its SLO violations low),
-while $\Theta_U$ and the request-rate scalers use the calibrated capacity. The live comparison with the HPA is
-therefore a trade-off between pod-minutes and latency caused by how the CPU signal tracks request cost. In the terms of
-\eqref{eq:split}, the hybrid's difference from the HPA at 100m ($-20.2$\,pp) consists of a signal effect of $-20.3$\,pp and
-a forecasting effect of $+0.2$\,pp.
-
-\paragraph{The hybrid does not beat persistence live either} Persistence is the most stable scaler
-($\Theta_U=0.78\pm0.02$\,\%). The hybrid at 100m is on average slightly worse ($0.93\pm0.45$\,\%; paired
-differences $-0.12$, $-0.08$ and $+0.66$\,pp; mean $+0.16$, 95\,\% CI [$-0.94$, $+1.25$]), and the hybrid at 500m
-slightly better ($0.66\pm0.13$\,\%; paired $-0.12$ [$-0.39$, $+0.16$]) while using 1--3\,\% more pod-minutes. In all six paired runs the hybrid had slightly
-\emph{more} SLO violations than persistence ($+0.04$ to $+0.53$\,pp), and its live $t{+}1$ RMSE equals that of
-persistence (2.28 vs.\ 2.29 req/s at 100m; 2.16 vs.\ 2.17 at 500m). These differences are a fraction of a
-percentage point and within seed-to-seed variation. Not finding a difference with $n=3$ proves little by itself, so we
-also test equivalence. At the 1\,pp margin the hybrid is equivalent to persistence in $\Theta_U$ at 100m (90\,\% interval $[-0.59,+0.90]$,
-TOST $p=0.040$) and at 500m ($[-0.30,+0.07]$, $p=0.003$), and the simulator agrees on \texttt{bursty}
-($[-0.23,+0.68]$). At a margin of 0.5\,pp only the 500m comparison passes ($p=0.013$), so the live runs do not exclude a difference of up to 0.9\,pp
-at 100m. Pod-minutes at 500m are not equivalent (up to 3.8\,\% more than persistence). The 0.54 vs.\ 0.06\,\% SLO gap between the
-seed-1 hybrid runs at 100m and 500m does not persist across seeds ($0.47\pm0.13$ vs.\ $0.27\pm0.19$\,\%), so we
-do not attribute it to the budget.
-
-\paragraph{Prophet alone fails again} All three Prophet@500m runs reproduce the collapse ($\Theta_U=78.1\pm0.9$\,\%;
-$90.9\pm0.8$\,\% of requests violate the SLO; paired difference to the HPA $+57.0$\,pp [$+38.9$, $+75.0$]): the
-forecast never anticipates the flash crowd.
-
-\paragraph{Real-time check} Replaying the 30-minute flash-crowd onset in real time (60\,s per trace minute) rather
-than at 15\,s per trace minute (same seed) does not change the comparison between the request-rate scalers. Both
-under-provision slightly more in real time (persistence 4.1 vs.\ 1.8\,\%, hybrid 3.1 vs.\ 2.3\,\%), use the same
-pod-minutes ($\pm$4\,\%) and keep SLO violations at or below 0.15\,\%. The hybrid is ahead of persistence by 1.0\,pp
-in real time and behind it by 0.5\,pp when compressed. With one seed per speed this check cannot rank the two scalers; the five fixed-clock seeds below do.
-Its CPU per decision (207 vs.\ 209\,ms) and p95 latency (2.35 vs.\ 2.37\,s) do not depend on the replay speed. The HPA
-changed most: $\Theta_U$ fell from 20.7 to 1.0\,\%, $\Theta_O$ rose from 3.8 to 49.9\,\%, and SLO violations rose
-from 0.46 to 2.98\,\%. The host logs explain this. During the real-time HPA run the mean core clock was 1.18\,GHz,
-against 1.85--1.90\,GHz in the other five runs of this check, and the same load cost the workload pods 485\,m of CPU
-on average instead of 295--311\,m. Each request therefore cost about 1.6 times more CPU, the ratio of the clock
-speeds: the HPA added pods for CPU that was not caused by demand, and the slower requests violated the SLO more often. The minute-by-minute logs are clearer still: the clock stayed at 0.94\,GHz for the first 20 minutes and then rose to 1.89\,GHz, and the
-capacity of a pod rose with it from 2.8 to 6.5\,req/s within one run.
-
-\paragraph{The HPA gap disappears when capacity is measured} For the six runs of this check the pods' CPU use was logged, so the
-capacity that they really had is known (Table~\ref{tab:capacity}). It was 5.6--5.9\,req/s in the five runs at 1.85--1.90\,GHz,
-about 1.45 times the calibrated 4.0\,req/s, and 3.6\,req/s on average in the slow run. Scored against the
-measured capacity, the HPA's $\Theta_U$ in the compressed run is 0.6\,\% instead of 20.7\,\%: it was not
-under-provisioned, it was following a true capacity that our calibration missed. The request-rate scalers then have
-$\Theta_U=0$ and over-provision by 42--54\,\%. The HPA's $\Theta_U$ in Table~\ref{tab:e4reps} must therefore be read as a
-calibration effect and not as a weakness of reactive scaling. The comparison between the hybrid and persistence is not affected, because both
-use the same target per pod.
-
-\paragraph{With a fixed clock and a measured capacity, the HPA gap is gone} We repeated the comparison with the clock fixed
-at 1.0\,GHz and $C$ measured before every run (Table~\ref{tab:calibrated}). The capacity during a run now stayed within 6\,\% of the
-value measured before it, against 45\,\% off before. The difference persistence$-$HPA in $\Theta_U$ is now $-2.0$\,pp (95\,\% CI [$-6.7$, $+2.7$]) instead of $-20.3$\,pp over the
-100-minute slice and $-18.9$\,pp in the single earlier run of the same 30 minutes; hybrid$-$HPA is $-0.8$\,pp [$-5.3$, $+3.6$]; pod-minutes and SLO violations do not
-differ significantly either. What is left of the HPA's variation between seeds (1.4--6.0\,\%) is again calibration: scored
-against the capacity during each run, its $\Theta_U$ is 3.4--4.1\,\%. SLO violations are higher than in the other runs (3.3--6.7\,\%) for
-all three scalers, because at 1.0\,GHz a request takes longer and the SLO is still 500\,ms. The clock never exceeded
-1.0\,GHz, but 21--28\,\% of the 2\,s samples were below 0.9\,GHz, about equally for all scalers.
-
-\paragraph{A forecast that is not late can still act late} In the same runs the hybrid under-provisioned more than
-persistence in all three seeds ($+1.27$, $+1.20$ and $+1.00$\,pp; mean $+1.15$, 95\,\% CI [$+0.81$, $+1.50$], $p=0.005$; $p=0.09$
-after Holm correction over the 18 comparisons of these runs), with the same SLO violations and pod-minutes within noise. It is therefore not equivalent
-to persistence at the 1\,pp margin here. The forecasts are not the cause. When the simulator acts at once on the forecasts that were
-published live, the hybrid's $\Theta_U$ is no higher than that of persistence (1.5--2.4 vs.\ 1.5--2.6\,\%). The logs point to latency:
-at 1.0\,GHz a hybrid forecast at 100m takes 3.8\,s (median, at most 4.5\,s), and until it is published the scaler still
-reports the previous one. The HPA that KEDA manages reads the metric once every 15\,s. Of the 12 scale-ups that the hybrid's forecasts called for, 8
-reached the Deployment 18\,s or more after the start of their period, i.e.\ one synchronisation later, whereas 10 of 11 did so within 3.3\,s for persistence. No forecast missed
-its 15\,s deadline, so a deadline-miss rate does not show this cost. We found this explanation after the experiment and tested it only afterwards, in real time. The seeds change only the arrival noise of one 30-minute slice.
-
-\paragraph{In real time the delay matters less, and the HPA under-provisions least} Replayed in real time with the clock fixed and five
-seeds (Table~\ref{tab:calibrated}), the hybrid's forecast still took 3.7\,s (median; at most 4.2\,s), and 16 of its 23 scale-ups reached the
-Deployment 17--21\,s after the start of their period, against at most 6\,s for all 21 of persistence. At 60\,s per period this is a third of a
-period rather than more than one, and the difference reverses: the hybrid under-provisions 0.45\,pp less than persistence, in all five seeds
-(95\,\% CI [$-0.93$, $+0.03$], $p=0.06$; 0.36 after Holm correction over 18 comparisons). The 90\,\% CI [$-0.82$, $-0.08$] lies within the 1\,pp
-margin, so the two are equivalent in real time, as in simulation. Pod-minutes and SLO violations do not differ significantly. This agrees
-with the latency explanation but does not prove it, because the period, the Prometheus window and the scale-down stabilisation all
-changed with the replay speed.
-
-The HPA behaves differently in real time. Its $\Theta_U$ is $0.3\pm0.1$\,\%, against 3.2\,\% for persistence and 2.8\,\% for the hybrid
-(paired differences $+2.9$ and $+2.5$\,pp, Holm-adjusted $p\le0.01$), and it violates the SLO 1.6--2.0\,pp less often, but it uses 19--20
-more pod-minutes (10\,\%) and over-provisions 6\,pp more. The HPA reads CPU every 15\,s whatever the replay speed, so in real time it can
-add pods four times within a trace minute, while the request-rate scalers act once per 60\,s period on the previous minute's rate.
-Proposition~\ref{prop:hpa} assumes one control period for both; here they differ by a factor of four, and the simulator, which steps once
-per minute, predicts the HPA like persistence. We did not run the request-rate scalers with a 15\,s period in real time, so this
-comparison is one of control periods as much as of signals.
-
-\paragraph{Pod start-up is short compared with the control period} In the 114 scale-ups of all live runs without a fixed clock the new pods
-were ready 4.1\,s (median) after the replica count changed (p95 6.3\,s, maximum 6.5\,s, sampled every 2\,s). This is less than half of the
-compressed 15\,s period and a tenth of the 60\,s period, so in both cases a pod requested for the next period
-is ready within it. Compression therefore does not hide a multi-period start-up delay, but it does make start-up four times longer
-relative to the load.
-
-\begin{table}[!t]\centering
-\caption{Real-time check: mean core clock, measured pod capacity (CPU request divided by CPU per request) and
-provisioning scored against the nominal (nom., 4.0\,req/s) and the measured (meas.) capacity.}\label{tab:capacity}
-\scriptsize
-\fitwidth{\input{C4_tables/e7_capacity.tex}}
-\end{table}
-\begin{table*}[!t]\centering
-\caption{Live runs at a fixed 1.0\,GHz clock, with the pod capacity measured before every run (mean $\pm$ standard deviation over seeds).
-$\Theta_U$ is scored against the capacity measured before and during the run. Simulator: prediction from the capacity measured before the run and
-offline forecasts, nothing fitted; RMSE of ready pods per trace minute. SLO values in parentheses are not comparable, because
-other programs used the host during these two runs.}\label{tab:calibrated}
+\caption{Live runs at a fixed 1.0\,GHz clock, with the pod capacity measured before every run (mean $\pm$ standard deviation over
+seeds). $\Theta_U$ is scored against the capacity measured before and during the run. Simulator: prediction from the capacity
+measured before the run and offline forecasts, nothing fitted; RMSE of ready pods per trace minute. Bold: lowest $\Theta_U$
+per block. SLO values in parentheses are not comparable, because other programs used the host during these two runs.}\label{tab:calibrated}
 \scriptsize
 \fitwidth{\input{C4_tables/e7_calibrated.tex}}
 \end{table*}
 
-\paragraph{Host load and control-plane cost} Across the seven host-logged runs without a fixed clock, mean host CPU utilisation was 13--22\,\%
-(p95 at most 38\,\%), and the load generator used 2.1--2.7\,\% of the host on average (at most 8.7\,\%), so the host
-was never saturated and the generator did not compete for CPU. The core clock was the variable resource: its
-mean ranged from 1.18 to 1.90\,GHz between runs, with momentary drops to 0.4\,GHz, at temperatures of at most
-73\,$^\circ$C. The monitoring stack that request-rate scaling requires is small: KEDA used 4--6\,m of CPU on average
-(at most 9\,m) and 81--106\,MiB, and Prometheus 2--4\,m (at most 7\,m) and 37--53\,MiB, against 3--4\,m and
-25\,MiB for the metrics-server that the CPU HPA uses, and 82--129\,m and about 550\,MiB for the Kubernetes control
-plane itself. The forecaster is the expensive part: the hybrid scaler held 680\,MiB at 100m, against 140\,MiB for
-the persistence scaler.
-%E4REPS-END
+\paragraph{A forecast that is not late can still act late} At 15\,s per trace minute the hybrid under-provisioned more than
+persistence in all three seeds ($+1.15$\,pp [$+0.81$, $+1.50$], $p=0.005$; Holm $p=0.09$ over 18 comparisons), with the same
+SLO violations. Its forecasts are not the cause: acted on at once in the simulator, the forecasts it published live give a
+$\Theta_U$ no higher than persistence (1.85 vs.\ 1.91\,\% on average). The logs point to latency. At 1.0\,GHz a forecast takes
+3.8\,s, and until it is published KEDA's HPA, which reads the metric every 15\,s, still reads the previous value: 8 of the
+hybrid's 12 scale-ups reached the Deployment one synchronisation late, against 1 of 11 for persistence. \emph{Controlled
+test:} we replayed the published forecasts in the simulator and let a share $q$ of periods act on the previous period's value.
+With $q=8/12$ the hybrid's simulated $\Theta_U$ rises to 2.86\,\%, against 2.95\,\% live, and the same delay applied to
+persistence raises its $\Theta_U$ by $+0.8$ ($q=1$) to $+1.4$\,pp ($q=8/12$), which brackets the observed $+1.15$\,pp. The
+delay alone therefore reproduces the penalty; no forecast missed its 15\,s deadline, so a miss rate would not show it.
 
-\finding{4}{Live, the budgeted hybrid never missed a deadline at 100m, and it did not beat persistence; with a fixed clock
-it was 1.2\,pp worse at 15\,s per trace minute, which the logs attribute to inference latency, and equivalent within 1\,pp in real time (five seeds). The HPA's higher $\Theta_U$ came from a wrong pod capacity,
-not from missing forecasts, and is no longer significant once the capacity is measured. In real time the HPA, acting every 15\,s, under-provisions least (0.3\,\%) for 10\,\% more pod-minutes.}
+\paragraph{In real time the delay matters less} Replayed in real time with five seeds, the hybrid's 3.7\,s latency is a third
+of a 60\,s period rather than more than one, and the difference reverses to $-0.45$\,pp (90\,\% CI [$-0.82$, $-0.08$], Holm
+$p=0.36$): lower in all five seeds and equivalent at the 1\,pp margin.
 
-\subsection{Simulator Fidelity and Robustness (E6)}\label{sec:fidelity}
+\begin{table}[!t]\centering
+\caption{Equivalence of the hybrid and persistence in $\Theta_U$ (pp): mean paired difference (hybrid $-$ persistence) with its
+90\,\% interval, and TOST $p$-values at both margins (live: paired $t$; simulation: moving-block bootstrap, equivalent if the
+interval lies inside $\pm\delta$). Bold: equivalent at $\delta=0.5$\,pp.}\label{tab:tost}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrcrr@{}}\toprule
+Setting & $n$ & Diff. & 90\,\% CI & $\delta=0.5$ & $\delta=1$ \\ \midrule
+Live, free clock, 100m & 3 & $+0.16$ & [$-0.59$, $+0.90$] & 0.154 & 0.040 \\
+Live, free clock, 500m & 3 & $-0.12$ & [$-0.30$, $+0.07$] & {\bfseries\boldmath 0.013} & 0.003 \\
+Live, 1.0\,GHz, 4$\times$ & 3 & $+1.15$ & [$+0.92$, $+1.39$] & 0.992 & 0.901 \\
+Live, 1.0\,GHz, real time & 5 & $-0.45$ & [$-0.82$, $-0.08$] & 0.391 & 0.017 \\
+Sim., \texttt{bursty} & 300 & $+0.16$ & [$-0.23$, $+0.68$] & no & yes \\
+Sim., \texttt{ramp} & 401 & $+0.23$ & [$-0.12$, $+0.45$] & {\bfseries yes} & yes \\
+\bottomrule\end{tabular}
+\end{table}
+
+\paragraph{Equivalence at both margins} Table~\ref{tab:tost} summarises the tests. At $\delta=1$\,pp, the hybrid is equivalent to persistence live at 100m with a free
+clock ($p=0.040$) and at 500m ($p=0.003$), in real time with a fixed clock ($p=0.017$) and in simulation on \texttt{bursty}
+(90\,\% CI [$-0.23$, $+0.68$]); at 15\,s per trace minute with a fixed clock it is not ($p=0.90$). At $\delta=0.5$\,pp only the
+500m comparison and simulated \texttt{ramp} pass (100m $p=0.15$, real time $p=0.39$). The live runs therefore exclude differences above
+1\,pp, not above 0.5\,pp.
+
+\paragraph{In real time the HPA acts faster} The HPA's $\Theta_U$ in real time is $0.3\pm0.1$\,\%, against 3.2 and 2.8\,\%
+for persistence and the hybrid (Holm $p\le0.01$), with 1.6--2.0\,pp fewer SLO violations but 10\,\% more pod-minutes. It reads
+CPU every 15\,s whatever the replay speed, so in real time it can add pods four times within a trace minute, while the
+request-rate scalers act once per 60\,s on the previous minute's rate. This violates assumption A3 of
+Proposition~\ref{prop:hpa}: the advantage reflects a four times faster actuation, not the CPU signal. We did not run the
+request-rate scalers with a 15\,s period in real time.
+
+\finding{4}{Live, the budgeted hybrid never missed a 15\,s deadline and did not beat persistence. With a fixed clock it was
+1.2\,pp worse at 15\,s per trace minute, a penalty that a one-synchronisation delay reproduces, and equivalent within 1\,pp in
+real time. The large live HPA gap came from a wrong pod capacity. The HPA's real-time advantage reflects its four times faster
+actuation, not its CPU signal.}
+
+\subsection{Simulator Fidelity and Longer Horizons (E6)}\label{sec:fidelity}
 \begin{figure*}[!t]\centering
-\includegraphics[width=0.9\textwidth]{fig_e6_fidelity.pdf}
-\caption{Simulator vs.\ live cluster on the E4 slice. Coloured lines: ready pods of the three live seeds; dotted:
-simulator with the nominal capacity and offline forecasts (nothing taken from the live runs); dashed: simulator with a
-fitted CPU cost per request (HPA) or with each live run's own published forecasts (predictive scalers); grey: pods
-needed.}\label{fig:fidelity}
+\includegraphics[width=0.85\textwidth]{fig_e6_fidelity.pdf}
+\caption{Simulator vs.\ live cluster on the E4 slice. Coloured lines: ready pods of the three live seeds; dotted: simulator
+with the nominal capacity and offline forecasts; dashed: simulator with a fitted CPU cost per request (HPA) or with each live
+run's published forecasts (predictive scalers); grey: pods needed.}\label{fig:fidelity}
 \end{figure*}
-\begin{table*}[!t]\centering
-\caption{Simulator fidelity on the E4 slice. $\Theta_U$ in \%; RMSE of ready pods per trace minute against the live
-runs. nom.: nominal capacity and offline forecasts, nothing taken from the live runs; cal.: fitted CPU cost per request
-(HPA) or replay of the published forecasts (predictive).}\label{tab:fidelity}
-\scriptsize
-\input{C4_tables/e6_fidelity.tex}
-\end{table*}
 
-\paragraph{The simulator reproduces the live predictive scalers} We replayed the E4 slice in the simulator with
-the live parameters and fed it, for each live run, the forecasts that the live scaler actually published. The
-simulated pod trajectories match their live runs to 0.16 pods (hybrid) and 0.21 pods (persistence) RMSE per trace
-minute, closer than the live seeds match each other (0.37--0.38 pods), and the simulated $\Theta_U$ of the hybrid is
-0.98\,\% against 0.93\,\% live (Table~\ref{tab:fidelity}, Fig.~\ref{fig:fidelity}). The replica policy,
-including the tolerance that KEDA's HPA applies to the forecast metric, is therefore modelled correctly.
-
-\paragraph{The live HPA reflects a CPU-cost mismatch, not missing control dynamics} With the calibrated capacity
-the simulator gives the HPA $\Theta_U=3.3$\,\% on this slice, against $21.1\pm7.9$\,\% live; adding one or two
-periods of metric lag or one period of start-up delay does not close the gap (best RMSE 1.5 pods). It closes
-when the HPA's CPU signal sees a CPU cost per request 1.3 times \emph{lower} than the calibrated one, i.e.\ a true
-pod capacity of about $1.3C$: then $\Theta_U=22.9$\,\% and the pod trajectory matches the live mean to 0.29 pods,
-within the 0.72 pods between live seeds. Fitted per seed, the ratio is 1.37, 1.33 and 1.11, which orders the
-seeds exactly as their live $\Theta_U$ (27.1, 24.0, 12.1\,\%). The laptop's mean core clock varied between 1.18
-and 1.90\,GHz between live runs, and with it the CPU time of each PBKDF2 request; the real-time check in
-Section~\ref{sec:e4} shows the effect directly. The live HPA thus kept its pods at 70\,\% of
-their \emph{true} capacity, while $\Theta_U$ and the request-rate scalers use the calibrated one. This is why
-the HPA's large live $\Theta_U$ coexists with SLO violations below 1\,\%.
-
-\paragraph{Check without fitted parameters} The two checks above use quantities taken from the runs that they explain. We
-therefore also predicted runs with nothing fitted to them. For persistence, the only addition to the simulator is the counting
-noise that a rate measured over one control period must have (Poisson arrivals). The live $\Theta_U$ then lies in the simulated 5--95\,\% range in
-all three settings: 0.78\,\% in $[0.74,2.10]$ for the 100-minute slice, 1.79\,\% in $[1.53,4.64]$ for the 30-minute slice at
-4$\times$ and 4.12\,\% in $[2.62,4.73]$ in real time. It is near the lower end in the two compressed settings, so the simulator is slightly pessimistic
-there. With offline forecasts and no noise, the real-time runs are predicted to 0.25 pods RMSE for both persistence
-and the hybrid ($\Theta_U$ 4.04 vs.\ 4.12\,\% and 3.12 vs.\ 3.07\,\% live), and the compressed ones to 0.47 and 0.66 pods, with $\Theta_U$ over-predicted (4.04 vs.\ 1.79\,\% and 3.12 vs.\ 2.25\,\%). For the HPA, a constant measured capacity is not enough:
-it reduces the pod RMSE from 1.6 to 0.8 in the compressed run, but misses the real-time run (3.0 pods), in which capacity more than doubled midway. Applying
-the replica rule \eqref{eq:rec}--\eqref{eq:stab} to the pods' measured CPU reproduces the pod-minutes of both HPA runs within 5\,\% (142 vs.\ 148 and 264 vs.\ 274). The
-rule is thus modelled correctly, and what the simulator lacks is the drift of the CPU signal. Simulated HPA results
-hold for the idealised HPA of Section~\ref{sec:prop} only.
-
-\paragraph{End-to-end check on a second workload} For the fixed-clock runs the simulator received only the capacity
-measured before each run and offline forecasts (Table~\ref{tab:calibrated}). On the NASA slice it predicts the pod-minutes of all three
-scalers within 2\,\% and their $\Theta_U$ within 0.8\,pp, and it reproduces that the hybrid under-provisions more than persistence on
-this weekday morning ($+1.05$\,pp simulated, $+1.04$ live). The pod RMSE is 0.65 for both request-rate scalers and 1.35 for the HPA. On the WorldCup98 onset the pod
-RMSE is 0.6--0.9 and pod-minutes are under-predicted by 2--5\,\% on average per scaler. There the simulator gets the order of the two request-rate
-scalers wrong: it gives the hybrid a lower $\Theta_U$ than persistence (3.1 vs.\ 4.0\,\%), and live it is higher (2.9 vs.\ 1.8\,\%).
-Two effects are missing from it: counting noise, with which persistence's predicted range of 1.3--4.5\,\% contains all three live
-values, and the inference latency of Section~\ref{sec:e4}. The simulator acts on every forecast at once, so the simulated results of E3 and E6 favour slow forecasters. In real time, where
-the delay weighs less, the live order agrees with the simulated one (2.8 vs.\ 3.2\,\%). There the simulator predicts the pod-minutes of both
-request-rate scalers within 3\,\% (pod RMSE 0.2--0.7), but it under-predicts those of the HPA by 9--12\,\% (RMSE 1.0), because it lets the
-HPA act once per minute.
-The NASA check has one seed, and during its persistence and hybrid runs a web browser raised the host load to 55 and 31\,\%, which cost the first of them 19\,\% of its pod capacity. Both scale on the request rate, so
-we use their replica counts but not their SLO violations.
-
-\paragraph{Robustness of the simulated comparisons}\label{sec:robust} Table~\ref{tab:robust} repeats the
-hybrid-vs-persistence and AR(10)-vs-persistence comparisons with block lengths of 15, 30 and 60 minutes and the
-Politis--White length (1--63 minutes over the 28 comparisons), and adjusts the $p$-values with Holm's procedure.
-No conclusion changes with the block length. The hybrid's gain on \texttt{steady} (Holm $p\le0.011$) and its loss
-on \texttt{diurnal} (Holm $p=0.003$) stay significant, and its differences on \texttt{ramp} and \texttt{bursty} stay
-non-significant for every block length. Adding one period of HPA metric lag and one period of start-up delay
-for every scaler also leaves hybrid vs.\ persistence non-significant on \texttt{ramp} and \texttt{bursty}.
+\paragraph{Fidelity} Fed the forecasts that the live scalers published (Fig.~\ref{fig:fidelity}), the simulator reproduces their pod trajectories to
+0.16--0.21 pods RMSE per trace minute, closer than live seeds match each other (0.37--0.38). With nothing fitted, the fixed-clock
+runs are predicted to within 7\,\% of their pod-minutes (Table~\ref{tab:calibrated}), except the HPA in real time (9--12\,\% too
+few), which acts within a minute. The simulator ignores inference latency, so it favours slow forecasters at short periods, and
+it reproduces the HPA under a drifting clock only when the drift is known. On the NASA \texttt{diurnal} slice it predicts the
+pod-minutes of all three scalers within 2\,\% and the hybrid's loss against persistence ($+1.05$\,pp simulated, $+1.04$ live),
+but this check has one seed per scaler, and a browser loaded the host during two of its runs, so we use their replica counts
+and not their SLO violations.
 
 \begin{table*}[!t]\centering
-\caption{Block-length sensitivity of the E3 bootstrap: paired $\Delta\Theta_U$ (pp) with 95\,\% moving-block intervals
-(10{,}000 resamples) for block lengths 15, 30 and 60 minutes, the Politis--White length $\ell_{PW}$, and the
-Holm-adjusted $p$ over all 28 comparisons at $\ell=30$ (the smallest attainable value is $28\times10^{-4}$).}\label{tab:robust}
-\scriptsize
-\fitwidth{\input{C4_tables/e6_boot_robust.tex}}
+\caption{E6: pod start-up delay $h-1$ minutes and forecasts $h$ minutes ahead. First row: $\Theta_U$ (\%) of persistence;
+other rows: paired difference from persistence (pp). $^{*}$: $p<0.05$ after Holm correction over 96 comparisons; bold:
+significantly better than persistence. Oracle: true $y_{t+h}$ (not tested).}\label{tab:horizon}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\fitwidth{\input{C4_tables/e7_horizon_compact.tex}}
 \end{table*}
 
-\finding{5}{The simulator predicts live pod-minutes within 7\,\% in every run on a WorldCup98 and a NASA slice when the clock is fixed and the capacity
-is measured, except for the HPA in real time (9--12\,\% too few), which acts within a minute. It ignores inference latency, and it reproduces the HPA under a drifting clock only when the drift is known. The simulated conclusions hold for every bootstrap
-block length after Holm correction.}
+\paragraph{With slow start-up, forecasting begins to matter, and simple models capture it} The released hybrid forecasts one
+minute ahead, while pods start in seconds (4.1\,s median live). We therefore let pods start $h-1$ minutes after the request
+and every scaler forecast $h$ minutes ahead, and added a \emph{tuned} hybrid with a look-back of 10--15 minutes selected on
+validation data. In accuracy the tuned hybrid is best on NASA (0.76 of persistence's RMSE at $h=5$), with AR(10), ETS and
+boosted trees within 0.03, while on FIFA only AR(10), ETS and the trees are significantly better than persistence. Lower error
+does not mean better scaling (Table~\ref{tab:horizon}): most forecasters provision \emph{worse} than persistence on NASA
+because their less biased forecasts request 9--23\,\% fewer pods, and $\Theta_U$ penalises only under-forecasts. As the oracle's
+headroom grows with $h$ (on \texttt{bursty} from 0.34 to 1.70\,pp), AR(10) and ETS capture part of it on \texttt{ramp}
+($-0.45$ to $-0.60$\,pp at $h=3,5$), and neither hybrid beats persistence significantly on FIFA. On NASA \texttt{steady} the
+released hybrid's advantage grows to $-2.18$\,pp at $h=5$, the one setting where it clearly pays off; the seasonal naive
+forecast does even better there, but only by keeping 58--63\,\% more pods.
 
-\subsection{Longer Horizons, Pod Start-Up and a Tuned Look-Back (E6)}\label{sec:horizon}
-The released hybrid has an LSTM look-back of one minute and forecasts one minute ahead, while pods start in a few
-seconds. Both choices favour persistence. We therefore repeated the comparison for start-up delays of 0, 2 and 4
-control periods, with every scaler forecasting $h=$ start-up $+1$ minutes ahead (a pod requested now serves minute
-$t{+}h$). The comparison includes every reference forecaster of Section~\ref{sec:compared}; AR(10), boosted trees and
-the moving average forecast each horizon directly, and the released hybrid is applied recursively. We add a \emph{tuned} hybrid. The tuned hybrid has an LSTM on the Prophet residual with look-back
-$L\in\{5,10,15\}$, 2$\times$50 units and a direct five-horizon output; $L$ is selected on the validation part of the
-training split ($L=15$ for NASA, 10 for FIFA). All models are fitted on the training split only, and all scalers
-share the policy of Section~\ref{sec:policy}.
-
-\begin{table*}[!t]\centering
-\caption{E6 accuracy: test-split RMSE relative to persistence for horizons $h=1\dots5$ minutes. $^{*}$: Diebold--Mariano
-test against persistence (squared error, Newey--West) significant at 5\,\%.}\label{tab:hacc}
-\scriptsize
-\fitwidth{\input{C4_tables/e7_horizon_acc.tex}}
-\end{table*}
-\begin{table*}[!t]\centering
-\caption{E6 scaling: provisioning with pod start-up delay $h-1$ and forecasts $h$ minutes ahead. $\Theta_U$, $\Theta_O$ and $T_U$
-in \%; pods: mean ready pods; $\Delta\Theta_U$: paired difference from persistence (pp) with 95\,\% moving-block
-bootstrap interval ($\ell=30$). $^{*}$: the metric differs from persistence with $p<0.05$ after Holm correction over
-the 96 comparisons of that metric (HPA and oracle are not tested).}\label{tab:hscale}
-\scriptsize\setlength{\tabcolsep}{2.5pt}
-\resizebox{\textwidth}{!}{\input{C4_tables/e7_horizon_scaling.tex}}
-\end{table*}
-
-\paragraph{Cheap models match or beat the hybrid in accuracy} On NASA the tuned hybrid is
-the most accurate forecaster at every horizon (0.76 of persistence's RMSE at $h=5$), but AR(10), ETS and boosted trees
-follow within 0.03 (0.78--0.79), all ahead of the released hybrid (0.87; Table~\ref{tab:hacc}). On FIFA the tuned hybrid
-does not differ significantly from persistence (0.99--1.11), while AR(10) and ETS are significantly better at every
-horizon (0.90--0.96) and boosted trees are the most accurate model from $h=3$ on (0.84 at $h=5$).
-
-\paragraph{Lower error does not mean better scaling} The tuned hybrid nevertheless provisions \emph{worse}
-than persistence in most cases (Table~\ref{tab:hscale}): its forecasts are less biased upwards, so it requests 9--17\,\%
-fewer pods on NASA and is under-provisioned more often. The same holds for AR(10), ETS, the moving average and boosted trees on
-both NASA scenarios: $\Theta_U$ is 1.2--3.5\,pp higher with 11--23\,\% fewer pods. Boosted trees do not turn their accuracy on FIFA
-into significantly better provisioning either. $\Theta_U$ penalises only under-forecasts, so a lower
-squared error does not imply better provisioning.
-
-\paragraph{With slow start-up, forecasting begins to matter, and simple models capture it} Longer start-up
-delays increase the oracle's headroom over persistence (on \texttt{bursty} from 0.34\,pp at $h=1$ to 1.70\,pp at
-$h=5$). On FIFA \texttt{ramp}, AR(10) and ETS capture a significant part of it at $h=3$ and 5 ($-0.45$ to
-$-0.60$\,pp, with 2\,\% more pods). On \texttt{bursty} their gain is smaller ($-0.27$ to $-0.31$\,pp) and not significant
-after Holm correction. Neither hybrid beats persistence significantly on FIFA at any
-horizon, and the tuned hybrid tends to be worse on \texttt{bursty} ($+0.70$ and $+1.76$\,pp at $h=3,5$, not significant after correction). On NASA \texttt{steady},
-the released hybrid's advantage grows with the horizon ($-0.55$, $-1.33$ and $-2.18$\,pp at $h=1,3,5$, the last
-with 6\,\% more pods). This is the one setting in which the hybrid clearly pays off: smooth, seasonal, low load
-combined with slow start-up. The seasonal naive forecast has an even lower $\Theta_U$ there, but only by keeping
-58--63\,\% more pods. On NASA \texttt{diurnal}, every forecaster except the seasonal naive one is significantly worse
-than persistence at every horizon, and the seasonal naive one is not better.
-
-\finding{6}{With pod start-up of several minutes forecasting begins to matter, but on WorldCup98 AR(10) and exponential
-smoothing capture what gain there is. The hybrid pays off only on smooth NASA weekend load.}
+\finding{5}{The simulator predicts live pod-minutes within 7\,\% when the clock is fixed and the capacity measured, but ignores
+inference latency. With pod start-up of several minutes, AR(10) and exponential smoothing capture the small gains on
+WorldCup98; the hybrid pays off only on smooth NASA weekend load, which was not replayed live.}
 
 %=====================================================================
 \section{Discussion}\label{sec:discussion}
-\subsection{Answers to the Research Questions}
-\paragraph{RQ1: validity} The base paper's accuracy claim does not survive a causal evaluation. The leaky
-protocol makes the hybrid look 40--43\,\% more accurate and 1.2--2$\times$ better at provisioning than it is. Under
-the causal protocol, a least-squares AR(10) model, which costs half a millisecond, is significantly more accurate
-than the hybrid on both traces; on FIFA its absolute error is equivalent to that of persistence. Kapoor and Narayanan~\cite{kapoor2023} report the same pattern in their case study: when the leak is removed, the complex model's advantage over the simple one disappears. It also agrees
-with the M-competition evidence that simple statistical methods are hard to beat~\cite{makridakis2018}.
+\paragraph{Answers to the research questions} \emph{RQ1:} the base paper's accuracy claim does not survive a causal evaluation;
+a half-millisecond AR(10) is significantly more accurate than the hybrid on both traces, as in Kapoor and
+Narayanan's~\cite{kapoor2023} case study, where removing leakage removed the complex model's advantage, and as the
+M-competitions suggest~\cite{makridakis2018}. \emph{RQ2:} the hybrid \emph{can} run inside a controller budget (a third of a
+100m quota, no missed 15\,s deadline), but its costs lie where accuracy tables do not look: a cold start of 17--24 control
+periods, 4--8 times the memory of light forecasters, re-training that cannot share the budget, and latency that, even below
+the deadline, can miss the HPA's next reading of the metric. The budget thus constrains operations (restarts, controller
+scale-out, model refresh) rather than steady-state inference. \emph{RQ3:} under one replica policy an idealised CPU HPA is a
+persistence forecaster, so ``does a forecaster beat the HPA?'' reduces to ``does it beat persistence?'', and for the hybrid
+on the evaluated workloads the answer is no, except on smooth NASA weekend load in simulation.
 
-\paragraph{RQ2: cost} The hybrid \emph{can} run inside a controller budget, which answers the feasibility part
-of our question positively: at 100m it uses about a third of the scaler's quota and never misses a 15\,s
-deadline, live (six runs, three seeds) or offline, and offline even 25m meets the 15\,s period. But the cost is concentrated where accuracy tables do not look. Cold start is 17--24 control periods at 100m (median 252\,s offline, $356\pm25$\,s live), memory is 4--8 times that of the lightweight forecasters, re-training cannot be done
-inside the budget, and sub-2\,s deadlines are missed at 100m. Latency also counts below the deadline: at 1.0\,GHz the 3.8\,s forecast often missed the HPA's next
-reading of the metric, so pods came one period late (Section~\ref{sec:e4}); in real time the same delay is a third of a period, and the loss disappears. Cold start grows with a slower clock too, to 626--649\,s live at 1.0\,GHz. The budget therefore constrains \emph{operations}
-(restarts, controller scale-out, model refresh, multi-tenant controllers) rather than steady-state inference.
-A practical consequence is that kill-on-miss, a natural way to enforce a deadline, is harmful at the budgets that we tested (50m--250m): the scaler
-then spends most of its quota on re-loading the model (Table~\ref{tab:miss}), and live it stayed on the fallback in every period. Abandoning the late answer and keeping the worker
-is better there, provided that only one request is outstanding. It does not help when the typical latency is close to the deadline; then the budget, the deadline or the forecaster has to change.
+\paragraph{The live HPA gap is not a forecasting effect} The request-rate scalers' large live advantage over the HPA was a
+signal effect in the sense of \eqref{eq:split}: the CPU cost per request drifted with the clock, so the HPA held its pods at
+its CPU target while the request-rate scalers used the calibrated capacity. Scaling on the request rate makes provisioning
+independent of that cost, but ties it to a capacity that has to be kept up to date. In real time the HPA's advantage comes
+from its shorter period, the other part of the second term of \eqref{eq:split}.
 
-\paragraph{RQ3: benefit} Under one replica policy an idealised CPU-based HPA \emph{is} a persistence forecaster (Proposition~\ref{prop:hpa}); in simulation the two coincide in every minute, and on a real cluster they differ through the CPU signal and, in real time, through the HPA's shorter 15\,s synchronisation period. So the question ``does a forecaster
-beat the HPA?'' reduces to ``does it beat persistence?'', and for the Prophet--LSTM hybrid the answer on the
-evaluated workloads is no. On WorldCup98 it requests the same pods as persistence in 90--92\,\% of minutes and its
-differences are not significant. Live, its $\Theta_U$ is equivalent to that of persistence within 1\,pp over the 100-minute slice with a free clock, and 1.2\,pp
-higher on the flash-crowd onset at 1.0\,GHz when it is replayed at 15\,s per trace minute; in real time it is equivalent again (five seeds). Even a perfect $t{+}1$ forecast
-would gain only 0.2--0.3\,pp of $\Theta_U$ on FIFA. On NASA the hybrid captures part of a larger headroom on
-smooth weekend load ($-0.55$\,pp) but loses on the weekday cycle ($+0.66$\,pp). Prophet alone, the B2 baseline, is
-unsafe on flash crowds. When pods take several control periods to start (Section~\ref{sec:horizon}), forecasting
-begins to matter. On FIFA what gain there is then goes to a half-millisecond AR(10) or to exponential smoothing, not to the hybrid. The hybrid pays off
-only on smooth NASA weekend load, where its advantage grows to about 2\,pp at a five-minute horizon.
-
-\subsection{The Live HPA Gap Is Not a Forecasting Effect}
-Live, the request-rate scalers had a much lower $\Theta_U$ than the HPA
-(about 1 vs.\ 21\,\%). This is a signal effect in the sense of \eqref{eq:split}, not a forecasting effect: on our host each request cost about 30\,\% less CPU than calibrated, so the HPA held its pods at its
-CPU target while the request-rate scalers provisioned for the calibrated, more conservative capacity. Where the capacity was measured
-during the run, the gap disappears (Table~\ref{tab:capacity}), and in the paired repetition with a fixed clock it is 2.0\,pp and not significant (Table~\ref{tab:calibrated}). In real time with a fixed clock the HPA has the lower $\Theta_U$ (0.3 vs.\ 2.8--3.2\,\%) for 10\,\% more pod-minutes, because it reacts every 15\,s and the request-rate scalers once a minute (Section~\ref{sec:e4}). The real-time
-check with a free clock shows the calibration mechanism in the opposite direction: when the clock halved, the HPA added pods and over-provisioned by 50\,\%. The
-outcome is a trade-off: 0.17\,\% vs.\ 0.74\,\% SLO violations for 35\,\% more pod-minutes. Scaling on the request rate
-makes provisioning independent of the CPU cost per request, which helps when that cost drifts. It also makes the
-replicas depend on a calibrated capacity that has to be kept up to date.
-
-\subsection{When Can a Forecaster Pay Off?}
-Our evidence points to three conditions that must hold together:
-(i)~load that a last-value predictor cannot follow within one control period, i.e.\ real headroom between
-persistence and the oracle; (ii)~a forecast horizon matched to a start-up time long enough that anticipation
-matters; and (iii)~enough controller budget ($\geq$500m and $\approx$1\,GB) to absorb cold start, plus a separate
-Job for re-fitting. Re-fitting alone is not a remedy: on WorldCup98 it lowers under-provisioning by over-forecasting. On WorldCup98 condition~(i) fails, and on NASA it holds only partly.
-
-\subsection{Implications for Research and Practice}
-For researchers: evaluate autoscaling forecasters causally, and include persistence
-under the \emph{same} replica policy (including the tolerance band) and the same control period as a mandatory control. The CPU HPA is not
-an independent baseline, and comparing against it with a different policy creates gains that are not there. Also
-report the oracle's headroom and the controller-side cost on stated hardware and budgets. For practitioners:
-budget the forecaster's cold start, memory and re-fitting, not only its inference time; keep the latency short against the HPA's 15\,s synchronisation period, not only below the deadline; set the deadline clearly above the median latency, and abandon a late answer rather than kill the worker; and choose CPU or request-rate scaling by how stable the CPU cost per request is,
-before considering a forecaster.
+\paragraph{When can a forecaster pay off, and what should change} Three conditions must hold together: real headroom
+between persistence and the oracle, a start-up time long enough that anticipation matters, and enough controller budget
+($\geq$500m and about 1\,GB) plus a separate Job for re-fitting. On WorldCup98 the first fails. Researchers should evaluate
+forecasters causally and include persistence under the \emph{same} replica policy and control period, report the oracle's
+headroom and measure controller-side cost on stated hardware. Practitioners should budget cold start, memory and re-fitting,
+keep latency short against the HPA's 15\,s synchronisation, set the deadline clearly above the median latency, and abandon a
+late answer rather than kill the worker.
 
 %=====================================================================
-\section{Threats to Validity and Limitations}\label{sec:limits}
-We discuss the threats to validity following the usual four categories.
-
-\paragraph{Internal validity} The live cluster shares one laptop with its load generator, and the laptop's clock
-varies with load and temperature. The new host logs (Section~\ref{sec:e4}) and the simulator fidelity check
-(Section~\ref{sec:fidelity}) show that this mainly affects the CPU cost per request, and therefore the CPU-based
-HPA. It affects the request-rate scalers only through the latency of the forecast. The clock was fixed only in the 27 runs of
-Table~\ref{tab:calibrated} and the six live miss-policy runs; the HPA results of the other live runs should not be read as a property of the HPA itself. The base clock of 1.0\,GHz makes
-forecasts and requests slower than on a server. The main live runs replay one trace minute in 15\,s. The real-time replays (one seed with a free clock, five with a fixed clock) cover one
-30-minute slice, and the replay speed changes the comparison with the HPA, which reacts within a period while the request-rate scalers do not
-(Section~\ref{sec:e4}). The live comparison of the two miss policies has one run per policy and budget, and at 50m and 250m its deadline lay just below the typical latency. 
-\paragraph{External validity} Two public 1990s web traces (the base paper's, which an audit must use), one synthetic CPU-bound service, one
-hybrid family, and horizons up to 5 minutes. The results hold for CPU-bound services that scale as a single unit. I/O-bound services, microservice graphs with
-dependent services, modern cloud traces and longer start-up times (for example JVM
-services) may behave differently. The cost results apply to Prophet--LSTM on TensorFlow and Stan; the boosted trees, the only other learned forecaster that we tested, are far cheaper (Table~\ref{tab:cold}). 
-\paragraph{Construct validity} Only the scaler Pod
-is budgeted; the KEDA and Prometheus stack that request-rate scaling needs is measured but not budgeted. Each scaler serves one deployment; a controller that serves several was not tested.
-$\Theta_U$ is measured against a calibrated pod capacity; the 500\,ms SLO and the 70\,\% target are single
-choices. 
-\paragraph{Conclusion validity} Three to five live repetitions give little power, so significance rests on the
-simulator. Equivalence is claimed only at a 1\,pp margin that was set after the experiments. The simulator was checked against live runs at two
-replay speeds, but only on one WorldCup98 evening and one 30-minute NASA slice with one seed, two of whose three runs shared the host with a browser. The
-smooth NASA weekend load, the one setting in which the hybrid helps, was not replayed live, so that gain is a simulation result, and the simulator ignores inference latency.
+\section{Threats to Validity}\label{sec:limits}
+\emph{Internal:} the live cluster shares one laptop with its load generator, whose clock varies with load and temperature;
+this mainly affects the CPU cost per request and thus the HPA, so the clock was fixed in the runs of
+Table~\ref{tab:calibrated}, and 1.0\,GHz makes forecasts and requests slower than on a server. The real-time replays cover one
+30-minute slice. The live miss-policy comparison has one run per policy and is interpreted at 100m only. \emph{External:} two
+public 1990s traces (which an audit of the base paper must use), one CPU-bound service that scales as a unit, one hybrid
+family and horizons up to five minutes; I/O-bound services, microservice graphs, modern traces and longer start-up times may
+behave differently. \emph{Construct:} only the scaler Pod is budgeted; each scaler serves one deployment; $\Theta_U$ uses a
+calibrated capacity, and the 500\,ms SLO and 70\,\% target are single choices. \emph{Conclusion:} three to five live seeds
+give little power, so significance rests on the simulator; the equivalence margin was fixed after the first live runs, so both
+margins are reported; the NASA live check has one seed and partly shared the host, and the NASA weekend gain was not replayed
+live.
 
 %=====================================================================
 \section{Conclusion and Future Work}\label{sec:conclusion}
-We evaluated a published Prophet--LSTM predictive autoscaler causally and inside a CPU-limited Kubernetes
-controller. The hybrid fits the budget for steady-state inference, even at a tenth of a core, but its published
-accuracy advantage is produced by a non-causal evaluation, and its real costs are cold start, memory and
-re-fitting. Under one shared replica policy an idealised CPU-based HPA is a persistence forecaster. Against that control,
-the hybrid brings no benefit for one-minute-ahead scaling on WorldCup98 and a small, workload-dependent one on
-NASA. Live, the seconds that its inference takes can cost more than its forecast gains when the control period is short. When pods start slowly, forecasting begins to matter, but on WorldCup98 AR(10) and exponential smoothing capture what gain there is. Periodic re-fitting lowers the hybrid's under-provisioning only by over-forecasting.
-For the evaluated setting (Prophet--LSTM, one CPU-bound service that scales as a unit, request-rate autoscaling, horizons up to five minutes, two public web traces), the answer to our research question is therefore: \emph{yes, it fits, but it rarely pays}. Causal
-evaluation, persistence under the same replica policy as a mandatory control, an oracle bound, and
-controller-side cost measurement should become standard in autoscaling research.
-
-Several directions remain open: forecasting horizons that match long start-up times (minutes), where Section~\ref{sec:horizon}
-suggests that a forecaster can begin to matter; other forecaster families and online model selection under the
-same budget~\cite{toka2021}; re-training as a separate scheduled Job; multi-node clusters, microservice
-benchmarks and modern traces; and a capacity model that tracks the CPU cost per request online, which would make
-CPU- and request-based scaling comparable.
+We evaluated a published Prophet--LSTM autoscaler causally and inside a CPU-limited Kubernetes controller. The hybrid fits
+the budget for steady-state inference, even at a tenth of a core, but its published accuracy advantage comes from a
+non-causal evaluation, and its real costs are cold start, memory and re-fitting. Under one shared replica policy an idealised
+CPU-based HPA is a persistence forecaster; against that control the hybrid brings no benefit for one-minute-ahead scaling on
+WorldCup98 and a small, workload-dependent one on NASA that was shown in simulation only. Live, the seconds that its
+inference takes can cost more than its forecast gains when the control period is short. For one CPU-bound service,
+request-rate scaling, horizons up to five minutes and two public traces, the answer to our question is: \emph{it fits, but
+it rarely pays}. Causal evaluation, persistence under the same policy, an oracle bound and controller-side cost should become
+standard in autoscaling research. Future work: live replays of slow-start and smooth-load scenarios, request-rate scalers
+with a 15\,s period in real time, re-training as a scheduled Job, other forecaster families and model selection under the same
+budget~\cite{toka2021}, multi-node clusters and modern traces, and a capacity model that tracks the CPU cost per request online.
 
 \section*{Acknowledgment and Use of AI Tools}
 We thank our supervisor, Basharat Hussain, for guidance, and P.\,B.\ Guruge and Y.\,H.\,P.\,P.\
@@ -1285,18 +729,18 @@ the base paper's repository (CC BY 4.0).
 \bibitem{guruge2025} P.\,B.\ Guruge and Y.\,H.\,P.\,P.\ Priyadarshana, ``Time series forecasting-based Kubernetes autoscaling using Facebook Prophet and Long Short-Term Memory,'' \textit{Frontiers in Computer Science}, vol.~7, Art.~1509165, 2025, doi:10.3389/fcomp.2025.1509165.
 \bibitem{taylor2018} S.\,J.\ Taylor and B.\ Letham, ``Forecasting at scale,'' \textit{The American Statistician}, vol.~72, no.~1, pp.~37--45, 2018, doi:10.1080/00031305.2017.1380080.
 \bibitem{hochreiter1997} S.\ Hochreiter and J.\ Schmidhuber, ``Long short-term memory,'' \textit{Neural Computation}, vol.~9, no.~8, pp.~1735--1780, 1997, doi:10.1162/neco.1997.9.8.1735.
-\bibitem{gari2021} Y.\ Gar\'i, D.\,A.\ Monge, E.\ Pacini, C.\ Mateos and C.\ Garc\'ia Garino, ``Reinforcement learning-based application autoscaling in the cloud: A survey,'' \textit{Engineering Applications of Artificial Intelligence}, vol.~102, Art.~104288, 2021, doi:10.1016/j.engappai.2021.104288.
-\bibitem{zhong2022} Z.\ Zhong, M.\ Xu, M.\,A.\ Rodriguez, C.\ Xu and R.\ Buyya, ``Machine learning-based orchestration of containers: A taxonomy and future directions,'' \textit{ACM Computing Surveys}, vol.~54, no.~10s, pp.~1--35, 2022, doi:10.1145/3510415.
+\bibitem{toka2021} L.\ Toka, G.\ Dobreff, B.\ Fodor and B.\ Sonkoly, ``Machine learning-based scaling management for Kubernetes edge clusters,'' \textit{IEEE Transactions on Network and Service Management}, vol.~18, no.~1, pp.~958--972, 2021, doi:10.1109/TNSM.2021.3052837.
+\bibitem{bauer2019} A.\ Bauer, N.\ Herbst, S.\ Spinner, A.\ Ali-Eldin and S.\ Kounev, ``Chameleon: A hybrid, proactive auto-scaling mechanism on a level-playing field,'' \textit{IEEE Transactions on Parallel and Distributed Systems}, vol.~30, no.~4, pp.~800--813, 2019, doi:10.1109/TPDS.2018.2870389.
 \bibitem{gandhi2012} A.\ Gandhi, M.\ Harchol-Balter, R.\ Raghunathan and M.\,A.\ Kozuch, ``AutoScale: Dynamic, robust capacity management for multi-tier data centers,'' \textit{ACM Transactions on Computer Systems}, vol.~30, no.~4, pp.~1--26, 2012, doi:10.1145/2382553.2382556.
-\bibitem{kumar2018} J.\ Kumar and A.\,K.\ Singh, ``Workload prediction in cloud using artificial neural network and adaptive differential evolution,'' \textit{Future Generation Computer Systems}, vol.~81, pp.~41--52, 2018, doi:10.1016/j.future.2017.10.047.
 \bibitem{joshi2024} N.\,S.\ Joshi, R.\ Raghuwanshi, Y.\,M.\ Agarwal, B.\ Annappa and D.\,N.\ Sachin, ``ARIMA-PID: container auto scaling based on predictive analysis and control theory,'' \textit{Multimedia Tools and Applications}, vol.~83, no.~9, pp.~26369--26386, 2024, doi:10.1007/s11042-023-16587-0.
 \bibitem{lanciano2024} G.\ Lanciano, F.\ Galli, T.\ Cucinotta, D.\ Bacciu and A.\ Passarella, ``Extending OpenStack Monasca for predictive elasticity control,'' \textit{Big Data Mining and Analytics}, vol.~7, no.~2, pp.~315--339, 2024, doi:10.26599/BDMA.2023.9020014.
 \bibitem{agarwal2024} S.\ Agarwal, M.\,A.\ Rodriguez and R.\ Buyya, ``A deep recurrent-reinforcement learning method for intelligent autoscaling of serverless functions,'' \textit{IEEE Transactions on Services Computing}, vol.~17, no.~5, pp.~1899--1910, 2024, doi:10.1109/TSC.2024.3387661.
+\bibitem{gari2021} Y.\ Gar\'i, D.\,A.\ Monge, E.\ Pacini, C.\ Mateos and C.\ Garc\'ia Garino, ``Reinforcement learning-based application autoscaling in the cloud: A survey,'' \textit{Engineering Applications of Artificial Intelligence}, vol.~102, Art.~104288, 2021, doi:10.1016/j.engappai.2021.104288.
+\bibitem{zhong2022} Z.\ Zhong, M.\ Xu, M.\,A.\ Rodriguez, C.\ Xu and R.\ Buyya, ``Machine learning-based orchestration of containers: A taxonomy and future directions,'' \textit{ACM Computing Surveys}, vol.~54, no.~10s, pp.~1--35, 2022, doi:10.1145/3510415.
+\bibitem{kumar2018} J.\ Kumar and A.\,K.\ Singh, ``Workload prediction in cloud using artificial neural network and adaptive differential evolution,'' \textit{Future Generation Computer Systems}, vol.~81, pp.~41--52, 2018, doi:10.1016/j.future.2017.10.047.
 \bibitem{amiri2017} M.\ Amiri and L.\ Mohammad-Khanli, ``Survey on prediction models of applications for resources provisioning in cloud,'' \textit{Journal of Network and Computer Applications}, vol.~82, pp.~93--113, 2017, doi:10.1016/j.jnca.2017.01.016.
 \bibitem{masdari2020} M.\ Masdari and A.\ Khoshnevis, ``A survey and classification of the workload forecasting methods in cloud computing,'' \textit{Cluster Computing}, vol.~23, no.~4, pp.~2399--2424, 2020, doi:10.1007/s10586-019-03010-3.
 \bibitem{bauer2020} A.\ Bauer, M.\ Z\"ufle, N.\ Herbst, A.\ Zehe, A.\ Hotho and S.\ Kounev, ``Time series forecasting for self-aware systems,'' \textit{Proceedings of the IEEE}, vol.~108, no.~7, pp.~1068--1093, 2020, doi:10.1109/JPROC.2020.2983857.
-\bibitem{bauer2019} A.\ Bauer, N.\ Herbst, S.\ Spinner, A.\ Ali-Eldin and S.\ Kounev, ``Chameleon: A hybrid, proactive auto-scaling mechanism on a level-playing field,'' \textit{IEEE Transactions on Parallel and Distributed Systems}, vol.~30, no.~4, pp.~800--813, 2019, doi:10.1109/TPDS.2018.2870389.
-\bibitem{toka2021} L.\ Toka, G.\ Dobreff, B.\ Fodor and B.\ Sonkoly, ``Machine learning-based scaling management for Kubernetes edge clusters,'' \textit{IEEE Transactions on Network and Service Management}, vol.~18, no.~1, pp.~958--972, 2021, doi:10.1109/TNSM.2021.3052837.
 \bibitem{makridakis2020} S.\ Makridakis, E.\ Spiliotis and V.\ Assimakopoulos, ``The M4 Competition: 100,000 time series and 61 forecasting methods,'' \textit{International Journal of Forecasting}, vol.~36, no.~1, pp.~54--74, 2020, doi:10.1016/j.ijforecast.2019.04.014.
 \bibitem{hewamalage2021} H.\ Hewamalage, C.\ Bergmeir and K.\ Bandara, ``Recurrent neural networks for time series forecasting: Current status and future directions,'' \textit{International Journal of Forecasting}, vol.~37, no.~1, pp.~388--427, 2021, doi:10.1016/j.ijforecast.2020.06.008.
 \bibitem{herbst2018} N.\ Herbst, A.\ Bauer, S.\ Kounev, G.\ Oikonomou, E.\ van Eyk, G.\ Kousiouris, A.\ Evangelinou, R.\ Krebs, T.\ Brecht, C.\,L.\ Abad and A.\ Iosup, ``Quantifying cloud performance and dependability: Taxonomy, metric design, and emerging challenges,'' \textit{ACM Transactions on Modeling and Performance Evaluation of Computing Systems}, vol.~3, no.~4, Art.~19, 2018, doi:10.1145/3236332.
@@ -1319,15 +763,15 @@ the base paper's repository (CC BY 4.0).
 \end{thebibliography}
 
 %=====================================================================
-\section*{Authors' Profiles}
-\noindent\textbf{Saad Azhar} is a final-year BS Computer Science student at FAST-NUCES,
-Islamabad, interested in cloud computing, container orchestration and machine-learning systems. Saad maintains the
-public repository, worked on the reproduction and code audit and on the experimental framework, and co-wrote the
-manuscript.
+% \section*{Authors' Profiles}
+% \noindent\textbf{Saad Azhar} is a final-year BS Computer Science student at FAST-NUCES,
+% Islamabad, interested in cloud computing, container orchestration and machine-learning systems. Saad maintains the
+% public repository, worked on the reproduction and code audit and on the experimental framework, and co-wrote the
+% manuscript.
 
-\noindent\textbf{Syed Ali Ramish Abidi} is a final-year BS Computer Science student at
-FAST-NUCES, Islamabad, interested in distributed systems, Kubernetes and performance evaluation. Ali Ramish built the live
-Kubernetes testbed, ran the controller-cost and live experiments, carried out the statistical analysis, and
-co-wrote the manuscript.
+% \noindent\textbf{Syed Ali Ramish Abidi} is a final-year BS Computer Science student at
+% FAST-NUCES, Islamabad, interested in distributed systems, Kubernetes and performance evaluation. Ali Ramish built the live
+% Kubernetes testbed, ran the controller-cost and live experiments, carried out the statistical analysis, and
+% co-wrote the manuscript.
 
 \end{document}
